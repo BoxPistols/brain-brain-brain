@@ -55,10 +55,16 @@ export const SupportWidget: React.FC<Props> = ({ apiKey }) => {
     <>
       {/* パネル */}
       <div
+        data-testid="support-panel"
         className={`fixed z-40 bottom-20 right-4
                     transition-opacity duration-200 ease-out origin-bottom-right
                     ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        style={{ width: size.w, height: size.h }}
+        style={{
+          width: size.w,
+          height: size.h,
+          maxWidth: 'calc(100vw - 2rem)',
+          maxHeight: 'calc(100dvh - 6rem)',
+        }}
       >
         {/* リサイズハンドル（左上角） */}
         <div
@@ -76,12 +82,23 @@ export const SupportWidget: React.FC<Props> = ({ apiKey }) => {
         <SupportPanel apiKey={apiKey} />
       </div>
 
-      {/* FABボタン */}
+      {/* 携帯では入力や結果に重なるので、閉じている間はページの最後に置く */}
+      {!isOpen && (
+        <div className="sm:hidden flex justify-center pb-6">
+          <button
+            onClick={() => setIsOpen(true)}
+            className={`flex items-center gap-2 min-h-[44px] px-5 rounded-lg text-sm font-medium ${T.btnGhost}`}
+          >
+            <MessageCircle className="w-4 h-4" aria-hidden />
+            サポート
+          </button>
+        </div>
+      )}
       <button
         onClick={() => setIsOpen((o) => !o)}
         className={`fixed z-40 bottom-4 right-4 w-12 h-12 rounded-full
                     ${T.btnAccent} shadow-lg
-                    flex items-center justify-center
+                    ${isOpen ? 'flex' : 'hidden sm:flex'} items-center justify-center
                     transition-transform duration-200 hover:scale-110
                     cursor-pointer`}
         title={isOpen ? 'サポートを閉じる' : 'サポート'}

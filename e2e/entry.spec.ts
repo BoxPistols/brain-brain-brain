@@ -228,3 +228,27 @@ test('デザインを選んでPowerPointで保存でき、次も同じデザイ�
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('携帯では、サポートのボタンが入力と結果に重ならず、開いた画面が幅に収まる', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const support = page.getByRole('button', { name: 'サポート', exact: true });
+  const footer = page.getByRole('contentinfo');
+  const isBelowFooter = async () => {
+    const [button, end] = [await support.boundingBox(), await footer.boundingBox()];
+    return button!.y >= end!.y + end!.height;
+  };
+  expect(await isBelowFooter()).toBe(true);
+  await page.getByRole('button', { name: '結果の見本を見る' }).click();
+  await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeVisible();
+  expect(await isBelowFooter()).toBe(true);
+
+  await support.click();
+  const box = await page.getByTestId('support-panel').boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  await page.getByRole('button', { name: 'サポートを閉じる' }).click();
+  await expect(support).toBeVisible();
+});
