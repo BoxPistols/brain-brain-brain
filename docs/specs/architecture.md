@@ -163,7 +163,19 @@ src/
 | 入力 | 16メッセージ、合計120,000文字まで |
 | 送る項目 | `model` `messages` `max_completion_tokens` `response_format`(JSON)のみ |
 
-ユーザー自身のAPIキーを使う場合は制限しない。
+回数は `api/_rateLimit.ts` で数え、日本時間の0時に戻る。
+
+| 数える単位 | 上限 | 変更する環境変数 |
+|---|---|---|
+| 1人ごと（IPアドレス。IPv6は /64） | 50回/日 | `RATE_LIMIT_PERSON` |
+| 全員の合計 | 300回/日 | `RATE_LIMIT_GLOBAL` |
+
+- 保存先: `UPSTASH_REDIS_REST_URL` と `UPSTASH_REDIS_REST_TOKEN`（または `KV_REST_API_URL` と `KV_REST_API_TOKEN`）があれば、全サーバー共通で数える。IPアドレスは元に戻せない値にして保存し、0時に消える
+- 未設定、または接続できないとき: サーバーのメモリで数え、警告をログに残す。サーバーごとの回数になるため、正確な上限ではない
+- 上限に達したとき: 429と `code`（`person_limit` / `global_limit`）を返す。画面は理由と戻る時刻を出す
+- 検知: 上限到達と、合計の80%到達を `[rate-limit]` で始まるログに残す。IPアドレスは書かない
+
+ユーザー自身のAPIキーを使う場合は、内容も回数も制限しない。
 
 ## 利用回数の計測
 

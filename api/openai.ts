@@ -1,32 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { limitFreeRequest } from './_limits.js';
+import { consumeQuota, LIMIT_MESSAGES } from './_rateLimit.js';
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 const REQUEST_TIMEOUT_MS = 55_000; // Vercel function timeout (60s) より余裕を持たせる
-
-// --- Rate limiter (per-IP, Free mode only) ---
-const rateMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT = 50;
-const RATE_WINDOW = 24 * 60 * 60_000; // 24h
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of rateMap) {
-    if (now > entry.resetAt) rateMap.delete(key);
-  }
-}, 5 * 60_000);
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT) return false;
-  entry.count++;
-  return true;
-}
 
 function getClientIP(req: VercelRequest): string {
   const xff = req.headers['x-forwarded-for'];
@@ -66,12 +43,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     body = limited.body;
 
-    const ip = getClientIP(req);
-    if (!checkRateLimit(ip)) {
-      return res.status(429).json({
-        error:
-          'リクエスト上限に達しました。しばらく時間をおくか、設定からAPIキーを入力してProモードでご利用ください。',
-      });
+    const quota = await consumeQuota(getClientIP(req));
+    res.setHeader('X-RateLimit-Limit', String(quota.limit));
+    res.setHeader('X-RateLimit-Remaining', String(quota.remaining));
+    res.setHeader('X-RateLimit-Reset', String(quota.resetAt));
+    if (quota.reason) {
+      res.setHeader('Retry-After', String(Math.ceil((quota.resetAt - Date.now()) / 1000)));
+      return res.status(429).json({ error: LIMIT_MESSAGES[quota.reason], code: quota.reason });
     }
   }
 
@@ -121,17 +99,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         `[openai-proxy] Invalid JSON from OpenAI: model=${model} body=${raw.slice(0, 200)}`,
       );
       return res.status(502).json({ error: 'OpenAI APIから不正なレスポンスが返されました' });
-    }
-
-    // Free mode: rate limit 情報をレスポンスヘッダーに付加
-    if (!isProMode) {
-      const ip = getClientIP(req);
-      const entry = rateMap.get(ip);
-      res.setHeader('X-RateLimit-Remaining', String(RATE_LIMIT - (entry?.count || 0)));
-      res.setHeader('X-RateLimit-Limit', String(RATE_LIMIT));
-      if (entry) {
-        res.setHeader('X-RateLimit-Reset', String(entry.resetAt));
-      }
     }
 
     return res.status(200).json(data);
