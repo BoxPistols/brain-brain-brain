@@ -16,6 +16,7 @@ import { ContinueCard } from './components/layout/ContinueCard';
 import { EntrySwitcher } from './components/form/EntrySwitcher';
 import { EntryForm } from './components/form/EntryForm';
 import { ProjectForm } from './components/form/ProjectForm';
+import { DeckModal } from './components/modals/DeckModal';
 import { PreviewModal } from './components/modals/PreviewModal';
 import { LogPanel } from './components/modals/LogPanel';
 import { SettingsModal } from './components/modals/SettingsModal';
@@ -39,6 +40,7 @@ import {
   downloadPdf,
 } from './utils/report';
 import { downloadDeck } from './utils/deck';
+import { loadDesign, saveDesign, type DesignId } from './utils/deck/choices';
 import { closeSample, countStep } from './utils/usage';
 import { logToContinue, patchIdea, reviewFromProgress } from './utils/consult';
 import { findTask, isEntryMode } from './constants/entryTasks';
@@ -186,15 +188,19 @@ export default function App() {
     closeSample();
     window.scrollTo({ top: 0 });
   };
-  const saveDeck = async () => {
+  const saveDeck = async (design: DesignId) => {
     if (!results) return;
+    saveDesign(design);
+    countStep('export');
     try {
       await downloadDeck({
+        design,
         name: usedName,
         form: effForm,
         results,
         sample: isSeedData ? (isEntry ? '見本。会社も状況も架空です' : '見本') : undefined,
       });
+      setShowDeck(false);
     } catch (e) {
       console.error('PowerPointの作成に失敗しました', e);
       alert('PowerPointを作れませんでした。もう一度押すか、ほかの形式で保存してください。');
@@ -296,6 +302,7 @@ export default function App() {
   const [showTour, setShowTour] = useState(false);
   const [showResultsTour, setShowResultsTour] = useState(false);
   const [showPrev, setShowPrev] = useState(false);
+  const [showDeck, setShowDeck] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
   const [isSeedData, setIsSeedData] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -755,7 +762,7 @@ export default function App() {
                 report && results
                   ? (fmt) => {
                       const ts = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
-                      countStep('export');
+                      if (fmt !== 'pptx') countStep('export');
                       switch (fmt) {
                         case 'md':
                           dlFile(report, `${usedName}_${ts}.md`, 'text/markdown');
@@ -774,10 +781,10 @@ export default function App() {
                           downloadPdf(report, `${usedName}_${ts}`);
                           break;
                         case 'pptx':
-                          saveDeck();
+                          setShowDeck(true);
                           break;
                         case 'pdf':
-                          printReport(mdToTxt(report), usedName);
+                          printReport(report, usedName);
                           break;
                       }
                     }
@@ -830,6 +837,9 @@ export default function App() {
           }
         />
       )}
+      {showDeck && results && (
+        <DeckModal initial={loadDesign()} onClose={() => setShowDeck(false)} onSave={saveDeck} />
+      )}
       {showPrev && report && (
         <PreviewModal
           md={report}
@@ -839,7 +849,7 @@ export default function App() {
             results
               ? (fmt) => {
                   const ts = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
-                  countStep('export');
+                  if (fmt !== 'pptx') countStep('export');
                   switch (fmt) {
                     case 'csv':
                       dlFile(
@@ -852,7 +862,8 @@ export default function App() {
                       downloadPdf(report, `${usedName}_${ts}`);
                       break;
                     case 'pptx':
-                      saveDeck();
+                      setShowPrev(false);
+                      setShowDeck(true);
                       break;
                   }
                 }

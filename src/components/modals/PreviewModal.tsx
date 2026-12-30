@@ -11,7 +11,7 @@ import {
   Code,
 } from 'lucide-react';
 import { RichText } from '../results/RichText';
-import { dlFile } from '../../utils/report';
+import { dlFile, printReport } from '../../utils/report';
 import { T } from '../../constants/theme';
 
 interface PreviewProps {
@@ -41,16 +41,6 @@ export const PreviewModal: React.FC<PreviewProps> = ({ md, pn, onClose, onDownlo
   }, [md]);
 
   const content = exportType === 'md' ? md : txt;
-
-  const doPrint = () => {
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(
-      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${pn}</title><style>body{font-family:-apple-system,'Hiragino Sans',sans-serif;max-width:780px;margin:32px auto;padding:0 20px;color:#1a1a1a;line-height:1.8;font-size:13px}pre{white-space:pre-wrap;font-family:inherit}@media print{body{margin:16px}}</style></head><body><pre>${txt}</pre></body></html>`,
-    );
-    w.document.close();
-    setTimeout(() => w.print(), 300);
-  };
 
   const btnCls = `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 ${T.t1} transition-all active:scale-95`;
 
@@ -227,7 +217,7 @@ export const PreviewModal: React.FC<PreviewProps> = ({ md, pn, onClose, onDownlo
                 </>
               )}
               <div className={`w-px h-4 mx-1 ${T.div}`}></div>
-              <button onClick={doPrint} className={btnCls}>
+              <button onClick={() => printReport(md, pn)} className={btnCls}>
                 <Printer className="w-3.5 h-3.5 text-slate-500" />
                 印刷
               </button>

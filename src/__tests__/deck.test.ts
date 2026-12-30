@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { entrySample } from '../constants/entrySamples';
 import type { AIResults, BrainstormForm } from '../types';
 import { buildDeck } from '../utils/deck';
-import type { IconSet } from '../utils/deckIcons';
-import { fit, lineCount, paginate, splitIdea } from '../utils/deckText';
+import { DESIGN_CHOICES, type DesignId } from '../utils/deck/choices';
+import { DESIGNS } from '../utils/deck/designs';
+import type { IconSet } from '../utils/deck/icons';
+import { fit, lineCount, paginate, splitIdea } from '../utils/deck/text';
+import { mdToHtml } from '../utils/report';
 
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const icons = new Proxy({}, { get: () => PNG }) as IconSet;
+const icons = new Proxy({}, { get: () => new Proxy({}, { get: () => PNG }) }) as IconSet;
 
 const form = {
   projectName: '',
@@ -22,8 +25,10 @@ const form = {
   kpis: [{ label: '商談数', value: '月4件' }],
 } as unknown as BrainstormForm;
 
-const open = async (results: AIResults) => {
-  const zip = await JSZip.loadAsync(await buildDeck({ name: '相談', form, results }, icons));
+const open = async (results: AIResults, design?: DesignId) => {
+  const zip = await JSZip.loadAsync(
+    await buildDeck({ name: '相談', form, results, design }, icons),
+  );
   const read = async (re: RegExp) =>
     (
       await Promise.all(
@@ -74,24 +79,80 @@ describe('枠に入る文字', () => {
 });
 
 describe('PowerPoint', () => {
-  it('今週やること、担当の表、作った文、入力した数字が入る', async () => {
-    const { results } = entrySample('sales', 'none');
-    const { slides, notes } = await open(results);
-    expect(slides).toContain('今週やること');
-    expect(slides).toContain(results.firstStep!.action.slice(0, 12));
-    results.ideas.forEach((d) => expect(slides).toContain(d.title));
-    ['担当', '期限', '月4件', '架空の会社A', '相手に送る文'].forEach((t) =>
-      expect(slides).toContain(t),
-    );
-    expect(notes).toContain(results.ideas[0].description.slice(0, 12));
-  });
+  describe.each(DESIGN_CHOICES)('$label のデザイン', ({ id }) => {
+    it('どのデザインでも、入る内容は同じ', async () => {
+      const { results } = entrySample('sales', 'none');
+      const { slides, notes } = await open(results, id);
+      expect(slides).toContain('今週やること');
+      expect(slides).toContain(results.firstStep!.action.slice(0, 12));
+      results.ideas.forEach((d) => {
+        const { body, example, caution } = splitIdea(d.description);
+        [d.title, body, example, caution].forEach((t) => expect(slides).toContain(t.slice(0, 10)));
+      });
+      ['担当', '期限', '月4件', '架空の会社A', 'そのまま使える文'].forEach((t) =>
+        expect(slides).toContain(t),
+      );
+      expect(notes).toContain(results.ideas[0].description.slice(0, 12));
+    });
 
-  it('本文は12pt以上で、色はテーマから取る', async () => {
-    const { slides, theme } = await open(entrySample('marketer', 'none').results);
-    const sizes = [...slides.matchAll(/ sz="(\d+)"/g)].map((m) => Number(m[1]));
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(1200);
-    expect(slides).toContain('schemeClr val="accent1"');
-    expect(theme).toContain('<a:accent1><a:srgbClr val="4F46E5"/></a:accent1>');
-    expect(theme).toContain('<a:ea typeface="Meiryo"/>');
+    it('文字は12pt以上でスライドの中に収まり、色はテーマから取る', async () => {
+      const { slides, theme } = await open(entrySample('marketer', 'none').results, id);
+      const sizes = [...slides.matchAll(/ sz="(\d+)"/g)].map((m) => Number(m[1]));
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(1200);
+      const boxes = [
+        ...slides.matchAll(
+          /txBox="1".*?<a:off x="(-?\d+)" y="(-?\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"/gs,
+        ),
+      ].map((m) => m.slice(1).map((n) => Number(n) / 914400));
+      expect(boxes.length).toBeGreaterThan(10);
+      boxes.forEach(([x, y, w, h]) => {
+        expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
+        expect(x + w).toBeLessThanOrEqual(13.34);
+        expect(y + h).toBeLessThanOrEqual(7.5);
+      });
+      expect(slides).toContain('schemeClr val="accent1"');
+      expect(theme).toContain(`<a:accent1><a:srgbClr val="${DESIGNS[id].colors.accent1}"/>`);
+      expect(theme).toContain(`<a:ea typeface="${DESIGNS[id].headFont}"/>`);
+    });
+
+    it('色の面と文字の明るさの差が足りる', () => {
+      const { colors, onMain } = DESIGNS[id];
+      const hex = (name: string) =>
+        colors[({ tx1: 'dk1', bg1: 'lt1' }[name] ?? name) as keyof typeof colors];
+      const light = (c: string) => {
+        const [r, g, b] = [0, 2, 4]
+          .map((i) => parseInt(c.slice(i, i + 2), 16) / 255)
+          .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (a: string, b: string) => {
+        const [x, y] = [light(a), light(b)].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
+      };
+      const pairs: [string, string][] = [
+        [hex(onMain), colors.accent1],
+        [colors.lt1, colors.accent3],
+        [colors.accent2, colors.lt1],
+        [colors.dk2, colors.lt2],
+        [colors.dk1, colors.accent6],
+      ];
+      pairs.forEach(([a, b]) => expect(ratio(a, b)).toBeGreaterThanOrEqual(4.5));
+    });
+  });
+});
+
+describe('PDFと印刷', () => {
+  it('見出し、箇条書き、表に直す', () => {
+    const html = mdToHtml(
+      '# 題名\n- 項目\n\n| 優先度 | 工数 |\n|---|---|\n| 高 | 低 |\n\n---\n**太字**の文',
+    );
+    expect(html).toBe(
+      [
+        '<h1>題名</h1>',
+        '<ul><li>項目</li></ul>',
+        '<table><thead><tr><th>優先度</th><th>工数</th></tr></thead><tbody><tr><td>高</td><td>低</td></tr></tbody></table>',
+        '<p><strong>太字</strong>の文</p>',
+      ].join('\n'),
+    );
   });
 });
