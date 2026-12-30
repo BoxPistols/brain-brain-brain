@@ -53,7 +53,7 @@ const steps = [
   },
   {
     icon: Sparkles,
-    label: '「打ち手を出す」を押す',
+    label: '「今週やることを出す」を押す',
     desc: '今週やることと、優先度順の案が出ます。先に「結果の見本を見る」で確かめられます',
   },
   {
@@ -114,7 +114,7 @@ const features = [
 ];
 
 const shortcuts = [
-  { keys: ['Cmd/Ctrl', 'Enter'], desc: '入力欄: 打ち手を出す / 見直し欄: 見直す' },
+  { keys: ['Cmd/Ctrl', 'Enter'], desc: '入力欄: 今週やることを出す / 見直し欄: 見直す' },
   { keys: ['Esc'], desc: 'モーダルを閉じる' },
 ];
 

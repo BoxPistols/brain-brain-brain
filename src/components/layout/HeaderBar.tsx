@@ -106,7 +106,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         </div>
         <div>
           <h1 className={`text-sm font-semibold ${T.t1}`}>BrainBrainBrain</h1>
-          <p className={`text-xs ${T.t3}`}>営業・マーケティングの打ち手を出す</p>
+          <p className={`text-xs ${T.t3}`}>課題から、今週やることを出す</p>
         </div>
       </div>
       <div className="flex items-center gap-1.5">

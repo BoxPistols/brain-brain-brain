@@ -14,6 +14,7 @@ import {
   LLMProvider,
 } from '../types';
 import { industryName, isEntryMode } from '../constants/entryTasks';
+import { WRITING_RULES } from '../constants/writingRules';
 import { draftPrompt, patchIdea } from '../utils/consult';
 import {
   callAI,
@@ -44,25 +45,6 @@ import {
  * 参考: blader/humanizer の25パターン + 日本語特有のAI臭パターン排除。
  * @see https://zenn.dev/m0370/articles/205c9340a418c3
  */
-const NATURAL_JP_RULES = `【日本語の文体ルール（厳守）】
-(1) 文末の単調さ禁止: 「〜です。」「〜ます。」を3回以上連続させない。体言止め・「〜だろう」「〜ではないか」「〜と言える」「〜にほかならない」等を織り交ぜ、文末リズムに変化をつける
-(2) 硬い漢語動詞の回避: 「実施する」「活用する」「推進する」「促進する」「醸成する」「構築する」のような硬い漢語動詞を多用しない。「やる」「使う」「進める」「広げる」「つくる」等の和語や平易な表現を優先する。漢語動詞は1段落に2語以内
-(3) AI定型表現の禁止: 以下の表現はAI臭が強いため使用禁止。「〜することが重要です」「〜が求められます」「〜する必要があります」→代わりに「〜がカギになる」「〜が効く」「〜しないと始まらない」等の具体的で断定的な言い回しを使う
-(4) 接続詞の連打禁止: 「さらに」「また」「加えて」「それに加え」を2文連続で使わない。接続詞なしで文をつなげるか、「一方で」「ただし」「裏を返せば」等の転換系を挟む
-(5) 三点羅列（ルールオブスリー）の抑制: 「A、B、Cの3つが重要」のような三点セットの羅列を多用しない。1つに絞って深く語るか、2つの対比で示す方が自然
-(6) 水増し修飾語の排除: 「非常に」「極めて」「大いに」「包括的に」「効果的に」「戦略的に」を安易に使わない。修飾するなら具体的な数値や事実で裏付ける
-(7) 一文の長さに変化をつける: 短い文（〜20字）と長い文（40〜60字）を混在させる。全ての文が同じ長さだと機械的に見える
-(8) 主語を省略する: 日本語では主語を毎文書く必要はない。「この施策は〜」「それによって〜」の連続を避け、自然に省略する`;
-
-/** 深掘り・ブラッシュアップ用の簡易版日本語文体ルール */
-const NATURAL_JP_RULES_SHORT = `【日本語の文体ルール】
-- 「〜です。」「〜ます。」を3回以上連続させない。体言止めや「〜だろう」「〜と言える」等で文末リズムに変化をつける
-- 「実施する」「活用する」「推進する」等の硬い漢語動詞を多用せず「やる」「使う」「進める」等の平易な表現を優先する
-- 「〜することが重要です」「〜が求められます」はAI臭が強いため禁止。「〜がカギになる」「〜が効く」等の具体的な言い回しを使う
-- 「さらに」「また」「加えて」を2文連続で使わない
-- 「非常に」「極めて」「包括的に」「戦略的に」を安易に使わず、具体的事実で裏付ける
-- 短い文と長い文を混在させ、主語は自然に省略する`;
-
 /** 作成中の文を見分けるID */
 export const draftId = (block: number, index: number, kind: DraftKind) =>
   `${block}-${index}-${kind}`;
@@ -463,7 +445,10 @@ export const useAI = () => {
         desc: '5-7文。①Why ②What ③How ④「例: 」で現場レベルの行動例2つ ⑤定量効果・優先順位根拠 ⑥注意点・リスク',
       },
     };
-    const dmap = depthMap[dep] ?? depthMap[2];
+    const dmap = { ...(depthMap[dep] ?? depthMap[2]) };
+    if (isEntryMode(mode)) {
+      dmap.understanding = `${dep >= 3 ? '4〜5' : '2〜3'}文。どこで止まっていそうか、そう考える理由、先に試すこと。分析手法の名前は書かない`;
+    }
 
     let roleDescription = rd.role;
     let deepExpert = '';
@@ -519,6 +504,11 @@ S（事実）→ C（なぜダメか。標準施策で解決しない構造的�
       }
     }
 
+    if (isEntryMode(mode)) {
+      roleDescription = 'あなたは、相談者と同じ仕事を長く経験した同僚です。相談に答えてください。';
+      deepExpert = '';
+    }
+
     const hrJson = hrDetected
       ? `"keyIssue":"最重要イシューを1文で特定","funnelStage":"ボトルネックのファネルステージ名",`
       : '';
@@ -536,6 +526,8 @@ S（事実）→ C（なぜダメか。標準施策で解決しない構造的�
 - 相談者は${asker}。提案の1つ以上は、1人で今週中に始められるものにする
 - 相談者が書いていない数字を使うときは、直後に必ず「（仮の値）」と付ける
 - 業界の目安を書くときは「会社や領域で大きく変わる」と添える
+- 案の題名は「何をどうする」の形で、読むだけで作業が分かるように書く
+- 分析手法の名前（3C、SWOTなど）や、相談者が使っていないカタカナの専門用語は書かない
 - firstStep には、最初にやる案を1つだけ選び、今週の最初の一歩を書く`
       : '';
     const firstStepJson = isEntry
@@ -556,7 +548,7 @@ ${entryRules}
 【前提条件】
 ${commonConditions}。
 
-${NATURAL_JP_RULES}
+${WRITING_RULES}
 
 【分析の視点】
 ${rd.lens}
@@ -569,8 +561,9 @@ ${hrContext ? `\n${hrContext}` : ''}${engContext ? `\n${engContext}` : ''}${desi
 【出力形式】JSONのみ・コードブロック不要:
 {"understanding":"${dmap.understanding}",${hrJson}${firstStepJson}"ideas":[${dc.ideas}個: {"title":"8語以内の行動起点タイトル","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High"${feasibilityJson}}],"suggestions":["深掘り質問を5個。抽象的な方向性の質問ではなく、(1)次に取得すべき具体的データを指定する質問 (2)仮説の検証に必要な情報を問う質問 (3)意思決定に直結する判断軸を問う質問 を優先すること"]}`;
     } else {
-      return `ビジネスコンサルとして建設的に分析。${rd.lens}の観点。${hrContext ? ` ${hrContext}` : ''}${engContext ? ` ${engContext}` : ''}${designContext ? ` ${designContext}` : ''}${playerOutputReqs ? ` ${playerOutputReqs.trim()}` : ''}${compIntel ? ` [データ] ${compIntel.replace(/\n/g, ' ')}${hasCompetitors ? ' 【必須】各競合企業について事業概要・強み・弱みを understanding 内に含めること' : ''}` : ''}
+      return `${isEntry ? '同じ仕事を長く経験した同僚として、相談に答える。' : `ビジネスコンサルとして建設的に分析。${rd.lens}の観点。`}${hrContext ? ` ${hrContext}` : ''}${engContext ? ` ${engContext}` : ''}${designContext ? ` ${designContext}` : ''}${playerOutputReqs ? ` ${playerOutputReqs.trim()}` : ''}${compIntel ? ` [データ] ${compIntel.replace(/\n/g, ' ')}${hasCompetitors ? ' 【必須】各競合企業について事業概要・強み・弱みを understanding 内に含めること' : ''}` : ''}
 対象: ${form.productService} / 目標: ${form.teamGoals}${issueStr ? ` / 課題: ${issueStr}` : ''}${entryRules}
+${WRITING_RULES}
 JSONのみ回答:
 {"understanding":"${dmap.understanding}",${hrJson}${firstStepJson}"ideas":[${dc.ideas}個: {"title":"6語以内","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High"${feasibilityJson}}],"suggestions":["深掘り質問を4個"]}`;
     }
@@ -768,7 +761,7 @@ ${pastRefinements ? `\n【過去のブラッシュアップ履歴】\n${pastRefi
 - 数値は必ずレンジ（範囲）で示す。「○倍」「+○○%」等の楽観的な断言は禁止
 - 読者は戦略コンサルタントではなく現場営業担当。インターン生でも実行できるレベルまで噛み砕く${ciCtx ? '\n- KPI実績値は「ファクト」として扱い、業界平均と比較してボトルネックを特定する' : ''}
 
-${NATURAL_JP_RULES_SHORT}`,
+${WRITING_RULES}`,
         };
 
         const msg: ChatMessage = {
@@ -992,7 +985,7 @@ ${pastDives ? `\n【過去の深掘り履歴】\n${pastDives}` : ''}${ddCiCtx ? 
 - 数値は必ずレンジ（範囲）で示す。「○倍」「+○○%」等の楽観的な断言は禁止
 - 読者は戦略コンサルタントではなく現場営業担当。インターン生でも実行できるレベルまで噛み砕く${ddCiCtx ? '\n- KPI実績値を「ファクト」として扱い、改善提案に具体的数値を活用する' : ''}
 
-${NATURAL_JP_RULES_SHORT}`,
+${WRITING_RULES}`,
         };
 
         const userMsg: ChatMessage = {
@@ -1068,7 +1061,7 @@ ${NATURAL_JP_RULES_SHORT}`,
 description には必ず「例: 」で始まる具体的な行動例を含め、現場担当者がすぐ実行をイメージできるレベルで書いてください。
 【最重要】分析対象は「${activeForm?.productService || ''}」のみ。ユーザーが入力したプロダクト名を正確に使用し、異なる業界・サービスの話を混入させないこと。
 
-${NATURAL_JP_RULES_SHORT}`,
+${WRITING_RULES}`,
         };
 
         const userMsg: ChatMessage = {

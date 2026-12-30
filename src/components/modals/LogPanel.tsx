@@ -51,7 +51,7 @@ export const LogPanel: React.FC<LogPanelProps> = ({
         if (ev.target?.result) {
           const count = onImport(JSON.parse(ev.target.result as string));
           if (count > 0) {
-            alert(`${count}件の相談を読み込みしました`);
+            alert(`${count}件の相談を読み込みました`);
           } else {
             alert('相談のデータが見つかりませんでした。ファイル形式を確認してください。');
           }
