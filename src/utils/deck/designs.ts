@@ -16,8 +16,6 @@ import {
   W,
   WARN,
   type Design,
-  type Kit,
-  type Slide,
 } from './kit';
 
 import type { DesignId } from './choices';
@@ -263,12 +261,8 @@ const TILES = [
   { ground: INK, kind: 'triangle' },
 ] as const;
 
-/** 縞。区画の中に太い横線を並べる */
-const stripes = (k: Kit, s: Slide, [x, y, d]: [number, number, number], color: string) =>
-  [0, 1, 2, 3].forEach((n) => k.shape(s, [x, y + (d / 8) * (n * 2 + 0.5), d, d / 8], color));
-
 /**
- * 共有。古い印刷物の色を使うバウハウス。方眼の区画に円・三角形・縞・斜線を入れる。
+ * 共有。古い印刷物の色を使うバウハウス。方眼の区画に円・三角形・斜線を入れる。
  * 色は白と墨が中心で、れんが色・藍鼠・黄土は控えめに使う。
  * 背景は白のまま、図形にだけ印刷のかすれを薄く重ねる
  */
@@ -323,7 +317,9 @@ const share: Design = {
     const d = 2.5;
     const x = W - d * 2;
     k.quarter(s, [x, 0, d], INK, 'br');
-    stripes(k, s, [x + d, 0, d], INK);
+    k.shape(s, [x + d, 0, d, d], EXAMPLE);
+    k.quarter(s, [x + d, 0, d], PAPER, 'bl');
+    // 上の2つの4分の1円は、つながって半円になる
     // 大きい区画。円の中心に、4分の1の円の角と斜線を通す
     k.shape(s, [x + 0.5, d + 0.5, 4, 4], POINT, { kind: 'ellipse' });
     k.quarter(s, [x + d, d * 2, 2], MAIN, 'tl');
@@ -353,7 +349,7 @@ const share: Design = {
     k.shape(s, [x, y, d, d], INK);
     k.quarter(s, [x, y, d], PAPER, 'bl');
     k.shape(s, [x + d, y, d, d], PAPER);
-    stripes(k, s, [x + d, y, d], INK);
+    k.quarter(s, [x + d, y, d], INK, 'tr');
     k.wear(s, [x, y, d * 2, d]);
     k.text(s, c.action, [M, 1.45, FULL, 2.85], {
       max: 42,
@@ -379,7 +375,8 @@ const share: Design = {
     k.quarter(s, [x, TOP, d], RULE, 'tl');
     k.shape(s, [x, TOP + d, d, d], POINT);
     k.shape(s, [x, TOP + d, d, d], INK, { kind: 'triangle', rotate: 90 });
-    stripes(k, s, [x, TOP + d * 2, d], INK);
+    k.shape(s, [x, TOP + d * 2, d, d], RULE);
+    k.shape(s, [x + 0.2, TOP + d * 2 + 0.2, d - 0.4, d - 0.4], INK, { kind: 'ellipse' });
     k.shape(s, [x, TOP + d * 3, d, d], INK);
     k.quarter(s, [x, TOP + d * 3, d], RULE, 'br');
     k.shape(s, [x + d, TOP, W - x - d, BOTTOM - TOP], EXAMPLE);
@@ -406,7 +403,7 @@ const share: Design = {
       align: 'center',
       valign: 'middle',
     });
-    // 縞の長さで高・中・低を見せる
+    // 棒の長さで高・中・低を見せる
     p.ratings.forEach((r, i) => {
       const y = d + 0.38 + i * 1.08;
       k.text(s, r.label, [0.5, y, 2, 0.32], { max: 14, color: PAPER });
