@@ -81,20 +81,21 @@ function tryRepairTruncated(text: string): unknown | null {
   return null;
 }
 
+/** 4つの数字がそろわないときは undefined。仮の点数で埋めると、AIの評価に見えてしまう */
 function parseFeasibility(raw: unknown): FeasibilityScore | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const obj = raw as Record<string, unknown>;
-  const clamp = (v: unknown): number => {
-    const n = Number(v);
-    if (Number.isNaN(n)) return 50;
-    return Math.max(0, Math.min(100, Math.round(n)));
+  const score = (v: unknown): number =>
+    typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')
+      ? Math.max(0, Math.min(100, Math.round(Number(v))))
+      : NaN;
+  const f = {
+    total: score(obj.total),
+    resource: score(obj.resource),
+    techDifficulty: score(obj.techDifficulty),
+    orgAcceptance: score(obj.orgAcceptance),
   };
-  return {
-    total: clamp(obj.total),
-    resource: clamp(obj.resource),
-    techDifficulty: clamp(obj.techDifficulty),
-    orgAcceptance: clamp(obj.orgAcceptance),
-  };
+  return Object.values(f).some(Number.isNaN) ? undefined : f;
 }
 
 /** 存在しない案を指しているときは捨てる（画面側で選び直す） */

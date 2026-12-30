@@ -128,7 +128,8 @@ AI 分析結果の全体構造。
 | `techDifficulty` | `number` | 技術的容易性 | 0-100（高いほど容易） |
 | `orgAcceptance` | `number` | 組織受容性 | 0-100 |
 
-制約: 各値は `clamp(0, 100)` で正規化。欠損時は 50 をデフォルト。
+制約: 各値は `clamp(0, 100)` で正規化。4つの数字がそろわないときは表示しない（仮の点数で埋めない）。
+`agent` / `marketer` では求めない。
 
 ## DeepDiveEntry
 

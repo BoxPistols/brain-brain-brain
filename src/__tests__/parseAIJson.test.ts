@@ -135,7 +135,7 @@ describe('parseAIJson', () => {
           priority: 'High',
           effort: 'Low',
           impact: 'High',
-          feasibility: { total: 150, resource: -20, techDifficulty: 'abc', orgAcceptance: 50.7 },
+          feasibility: { total: 150, resource: -20, techDifficulty: '70', orgAcceptance: 50.7 },
         },
       ],
     });
@@ -143,8 +143,20 @@ describe('parseAIJson', () => {
     const f = result.ideas[0].feasibility!;
     expect(f.total).toBe(100);
     expect(f.resource).toBe(0);
-    expect(f.techDifficulty).toBe(50); // NaN → default 50
+    expect(f.techDifficulty).toBe(70);
     expect(f.orgAcceptance).toBe(51); // rounded
+  });
+
+  it('feasibilityに数字でない値があれば、点数を作らずundefinedにする', () => {
+    const idea = { title: 'T', description: 'D', priority: 'High', effort: 'Low', impact: 'High' };
+    const scores = { total: 60, resource: 60, techDifficulty: 60, orgAcceptance: 60 };
+    for (const total of ['0-100', '', null, undefined]) {
+      const input = JSON.stringify({
+        understanding: 'OK',
+        ideas: [{ ...idea, feasibility: { ...scores, total } }],
+      });
+      expect(parseAIJson(input).ideas[0].feasibility).toBeUndefined();
+    }
   });
 });
 
