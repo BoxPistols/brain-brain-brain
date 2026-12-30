@@ -1,4 +1,8 @@
-export type BrainstormMode = 'strategy' | 'player' | 'designer';
+/** 課題を選んで始める入口 */
+export type EntryMode = 'agent' | 'marketer';
+/** 「その他の用途」の中のモード */
+export type ExpertMode = 'strategy' | 'player' | 'designer';
+export type BrainstormMode = EntryMode | ExpertMode;
 
 export type SessionType =
   | 'product'
@@ -55,6 +59,10 @@ export interface BrainstormForm {
   serviceUrl: string;
   competitors: CompetitorEntry[];
   kpis: KpiEntry[];
+  /** 入口が agent / marketer のときに選んだ課題 */
+  taskId?: string;
+  /** 入口が agent / marketer のときに書いた今の状況 */
+  situation?: string;
 }
 
 export interface FeasibilityScore {
@@ -62,6 +70,22 @@ export interface FeasibilityScore {
   resource: number; // 0-100 リソース充足度
   techDifficulty: number; // 0-100 技術的実現容易性（高い = 容易）
   orgAcceptance: number; // 0-100 組織受容性
+}
+
+export type ProgressStatus = 'todo' | 'doing' | 'done';
+
+export interface IdeaProgress {
+  status: ProgressStatus;
+  note: string;
+}
+
+/** 案から作る文。message: 相手に送る文 / share: 社内共有 / metrics: 確認する数字 */
+export type DraftKind = 'message' | 'share' | 'metrics';
+
+export interface FirstStep {
+  ideaIndex: number;
+  reason: string;
+  action: string;
 }
 
 export interface Idea {
@@ -72,6 +96,8 @@ export interface Idea {
   impact: Impact;
   feasibility?: FeasibilityScore;
   subIdeas?: Idea[];
+  progress?: IdeaProgress;
+  drafts?: Partial<Record<DraftKind, string>>;
 }
 
 export interface DeepDiveEntry {
@@ -91,6 +117,7 @@ export interface AIResults {
   suggestions?: string[];
   keyIssue?: string;
   funnelStage?: string;
+  firstStep?: FirstStep;
   deepDive?: string;
   deepDives?: DeepDiveEntry[];
   refinement?: string;

@@ -107,7 +107,7 @@ export const PreviewModal: React.FC<PreviewProps> = ({ md, pn, onClose, onDownlo
             <div className="flex bg-slate-200/50 dark:bg-slate-800/50 p-1 rounded-lg">
               <button
                 onClick={() => setViewMode('preview')}
-                className={`px-3 py-1 text-[11px] font-medium rounded-md transition-all ${
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
                   viewMode === 'preview'
                     ? 'bg-white dark:bg-slate-700 text-brand dark:text-white shadow-sm'
                     : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -120,7 +120,7 @@ export const PreviewModal: React.FC<PreviewProps> = ({ md, pn, onClose, onDownlo
               </button>
               <button
                 onClick={() => setViewMode('source')}
-                className={`px-3 py-1 text-[11px] font-medium rounded-md transition-all ${
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
                   viewMode === 'source'
                     ? 'bg-white dark:bg-slate-700 text-brand dark:text-white shadow-sm'
                     : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -132,7 +132,7 @@ export const PreviewModal: React.FC<PreviewProps> = ({ md, pn, onClose, onDownlo
                 </div>
               </button>
             </div>
-            <p className={`text-[10px] ${T.t3} italic`}>
+            <p className={`text-xs ${T.t3} italic`}>
               {exportType === 'md' ? 'Markdown形式' : 'フラットテキスト形式'}で書き出します
             </p>
           </div>

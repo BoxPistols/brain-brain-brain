@@ -11,6 +11,8 @@
 | `strategy` | 戦略モード | 経営・マーケ・営業 |
 | `player` | プレイヤーモード | エンジニア・テックリード |
 | `designer` | デザイナーモード | デザイナー・UXリサーチャー |
+| `agent` | 紹介エージェント | 人材紹介のCA・RA（初めて使う人の初期値） |
+| `marketer` | マーケター | 集客・求人ページの担当者 |
 
 ## SessionType
 
@@ -69,6 +71,8 @@
 | `sessionType` | `SessionType` | Yes | セッション種別 |
 | `customSession` | `string` | - | `sessionType='other'` の場合のカスタム名 |
 | `issues` | `Issue[]` | Yes | 課題リスト（最低1件） |
+| `taskId` | `string` | - | `agent` / `marketer` で選んだ課題 |
+| `situation` | `string` | - | `agent` / `marketer` で書いた今の状況 |
 
 ## Issue
 
@@ -91,6 +95,7 @@ AI 分析結果の全体構造。
 | `suggestions` | `string[]` | - | 深掘り質問サジェスション |
 | `keyIssue` | `string` | - | 最重要イシュー（HR ドメイン時） |
 | `funnelStage` | `string` | - | ボトルネック段階（HR ドメイン時） |
+| `firstStep` | `FirstStep` | - | まず今週やること（`ideaIndex` `reason` `action`） |
 | `deepDive` | `string` | - | 深掘り結果（レガシー: 単一回答） |
 | `deepDives` | `DeepDiveEntry[]` | - | 深掘り結果（複数回答） |
 | `refinement` | `string` | - | ブラッシュアップ結果（レガシー: 単一回答） |
@@ -109,6 +114,8 @@ AI 分析結果の全体構造。
 | `impact` | `Impact` | Yes | インパクト | `大` / `中` / `小` |
 | `feasibility` | `FeasibilityScore` | - | 実現可能性（Pro depth≥2 で出力） | — |
 | `subIdeas` | `Idea[]` | - | ドリルダウン時のサブアイデア | — |
+| `progress` | `IdeaProgress` | - | 進み具合（`status`: `todo` / `doing` / `done`）と結果メモ（`note`） | — |
+| `drafts` | `Partial<Record<DraftKind, string>>` | - | 案から作った文（`message` / `share` / `metrics`） | — |
 
 ## FeasibilityScore
 
@@ -121,7 +128,8 @@ AI 分析結果の全体構造。
 | `techDifficulty` | `number` | 技術的容易性 | 0-100（高いほど容易） |
 | `orgAcceptance` | `number` | 組織受容性 | 0-100 |
 
-制約: 各値は `clamp(0, 100)` で正規化。欠損時は 50 をデフォルト。
+制約: 各値は `clamp(0, 100)` で正規化。4つの数字がそろわないときは表示しない（仮の点数で埋めない）。
+`agent` / `marketer` では求めない。
 
 ## DeepDiveEntry
 
@@ -158,6 +166,7 @@ AI 分析結果の全体構造。
 | `results` | `AIResults` | AI 分析結果 |
 
 制約: 最大200件。超過時は古いものから削除。
+追加した項目はすべて任意なので、以前の履歴もそのまま読める。
 
 ## ChatMessage
 

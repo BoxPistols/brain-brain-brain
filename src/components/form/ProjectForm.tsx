@@ -8,7 +8,7 @@ import {
   ChevronUp,
   Target,
 } from 'lucide-react';
-import { BrainstormForm, BrainstormMode, IssueTemplate, SessionType } from '../../types';
+import { BrainstormForm, ExpertMode, IssueTemplate, SessionType } from '../../types';
 import {
   TYPES,
   FREE_DEPTH,
@@ -33,8 +33,8 @@ interface ProjectFormProps {
   setDep: (d: number) => void;
   proMode: boolean;
   showValidation?: boolean;
-  mode: BrainstormMode;
-  onModeChange: (mode: BrainstormMode) => void;
+  mode: ExpertMode;
+  onModeChange: (mode: ExpertMode) => void;
   modeSessionTypes: Record<string, string>;
 }
 
@@ -249,7 +249,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
             <button
               type="button"
               onClick={() => setSessionTypeExpanded((o) => !o)}
-              className={`flex items-center gap-1 text-[11px] ${T.t3} hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer`}
+              className={`flex items-center gap-1 text-xs ${T.t3} hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer`}
             >
               セッションタイプ: {TYPES[form.sessionType]}
               {sessionTypeExpanded ? (
@@ -277,7 +277,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
           </div>
         ) : (
           <>
-            <label htmlFor="sessionType" className={`block text-[11px] ${T.t3} mb-1`}>
+            <label htmlFor="sessionType" className={`block text-xs ${T.t3} mb-1`}>
               または セッションタイプを直接選択:
             </label>
             {form.sessionType === 'other' ? (
@@ -405,19 +405,19 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
                     <span className="font-medium flex items-center gap-1.5">
                       {v.label}
                       {isHighClass && (
-                        <span className="text-[10px] px-1 py-0.5 bg-amber-200 dark:bg-amber-800 rounded text-amber-900 dark:text-amber-100 leading-none">
+                        <span className="text-xs px-1 py-0.5 bg-amber-200 dark:bg-amber-800 rounded text-amber-900 dark:text-amber-100 leading-none">
                           Pro
                         </span>
                       )}
                     </span>
                     <span
-                      className={`text-xs ${isSelected ? (isHighClass ? 'text-amber-700 dark:text-amber-300' : 'text-slate-400') : T.t3}`}
+                      className={`text-xs ${isSelected ? (isHighClass ? 'text-amber-700 dark:text-amber-300' : 'text-slate-200') : T.t3}`}
                     >
                       {v.wait}
                     </span>
                   </div>
                   <div
-                    className={`mt-0.5 text-[10px] ${isSelected ? (isHighClass ? 'text-amber-800/80 dark:text-amber-200/80' : 'opacity-70') : 'opacity-50'}`}
+                    className={`mt-0.5 text-xs ${isSelected ? (isHighClass ? 'text-amber-800/80 dark:text-amber-200/80' : '') : T.t3}`}
                   >
                     {v.desc}
                   </div>

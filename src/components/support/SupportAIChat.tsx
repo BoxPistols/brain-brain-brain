@@ -103,14 +103,19 @@ export const SupportAIChat: React.FC<Props> = ({ apiKey }) => {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSend();
+            // Enter は変換の確定に使うので、単独では送信しない
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+              handleSend();
+            }
           }}
-          placeholder="質問を入力..."
+          placeholder="質問（Cmd/Ctrl + Enterで送信）"
+          aria-label="質問"
           className={`flex-1 px-3 py-2 rounded-lg ${T.inp} !text-base md:!text-xs`}
           disabled={loading}
         />
         <button
           onClick={handleSend}
+          aria-label="送信"
           disabled={!input.trim() || loading}
           className={`shrink-0 p-2 rounded-lg ${T.btnAccent} disabled:opacity-40 transition-opacity cursor-pointer`}
         >

@@ -229,7 +229,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   onClick={onFetchLocalModels}
                   disabled={fetchingModels}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium ${T.btnGhost} border border-slate-200 dark:border-slate-700/60 disabled:opacity-40`}
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${T.btnGhost} border border-slate-200 dark:border-slate-700/60 disabled:opacity-40`}
                 >
                   <RefreshCw className={`w-2.5 h-2.5 ${fetchingModels ? 'animate-spin' : ''}`} />
                   モデル取得
@@ -299,18 +299,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className={isSelected ? 'opacity-70 font-normal' : `${T.t3} font-normal`}>
                       {m.cost} · {m.t}
                     </span>
-                    {locked && <span className="ml-1 text-[9px] opacity-60">Pro</span>}
+                    {locked && <span className="ml-1 text-xs opacity-60">Pro</span>}
                   </button>
                 );
               })}
             </div>
-            <p className={`mt-1.5 text-[10px] ${T.t3}`}>
+            <p className={`mt-1.5 text-xs ${T.t3}`}>
               {proMode
                 ? '選択したモデルは自動で保存されます'
                 : 'APIキーを入力すると上位モデルが選択可能になります'}
             </p>
             {(sessionCost > 0 || lastUsedModel) && (
-              <div className={`mt-2 flex items-center gap-3 text-[10px] ${T.t3}`}>
+              <div className={`mt-2 flex items-center gap-3 text-xs ${T.t3}`}>
                 {sessionCost > 0 && <span>セッション累計: ¥{sessionCost.toFixed(2)}</span>}
                 {lastUsedModel && <span>最終モデル: {lastUsedModel}</span>}
               </div>
@@ -365,7 +365,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Privacy note */}
         <div className={`pt-2 border-t ${T.div}`}>
-          <p className={`text-[10px] ${T.t3} leading-relaxed`}>
+          <p className={`text-xs ${T.t3} leading-relaxed`}>
             すべてのデータはお使いのブラウザ内（localStorage）にのみ保存されます。外部サーバーやデータベースへの送信はありません。利用回数だけを計測していますが、入力や結果の内容は含みません。ただし、AI分析の実行時には入力内容がAPIプロバイダーに送信されます。
           </p>
         </div>
@@ -374,7 +374,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className={`pt-3 mt-1 border-t ${T.div} flex justify-end`}>
           <button
             onClick={clearAllData}
-            className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md transition border border-transparent hover:border-red-200 dark:hover:border-red-900/50"
+            className="flex items-center gap-1.5 px-2 py-1 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md transition border border-transparent hover:border-red-200 dark:hover:border-red-900/50"
           >
             <Trash2 className="w-3 h-3" />
             サイトデータを初期化

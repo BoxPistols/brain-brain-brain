@@ -3,7 +3,18 @@ import { isHRContext, getHRDomainContext } from '../constants/domainContext';
 import { isEngineeringContext, getEngineeringDomainContext } from '../constants/engineeringContext';
 import { isDesignContext, getDesignDomainContext } from '../constants/designContext';
 import { parseAIJson, extractMarkdown } from '../utils/parseAIJson';
-import { BrainstormForm, AIResults, ChatMessage, ConnStatus, Idea, LLMProvider } from '../types';
+import {
+  BrainstormForm,
+  BrainstormMode,
+  AIResults,
+  ChatMessage,
+  ConnStatus,
+  DraftKind,
+  Idea,
+  LLMProvider,
+} from '../types';
+import { isEntryMode } from '../constants/entryTasks';
+import { draftPrompt, patchIdea } from '../utils/consult';
 import {
   callAI,
   callAIWithKey,
@@ -51,6 +62,10 @@ const NATURAL_JP_RULES_SHORT = `【日本語の文体ルール】
 - 「さらに」「また」「加えて」を2文連続で使わない
 - 「非常に」「極めて」「包括的に」「戦略的に」を安易に使わず、具体的事実で裏付ける
 - 短い文と長い文を混在させ、主語は自然に省略する`;
+
+/** 作成中の文を見分けるID */
+export const draftId = (block: number, index: number, kind: DraftKind) =>
+  `${block}-${index}-${kind}`;
 
 /** 競合・データ情報のプロンプト文字列を生成 */
 function buildCompetitiveIntelContext(form: BrainstormForm): string {
@@ -106,6 +121,7 @@ export const useAI = () => {
   const [refining, setRefining] = useState(false);
   const [diving, setDiving] = useState(false);
   const [drillingDownId, setDrillingDownId] = useState<string | null>(null);
+  const [draftingId, setDraftingId] = useState<string | null>(null);
   const [hist, setHist] = useState<ChatMessage[]>([]);
   const [activeForm, setActiveForm] = useState<BrainstormForm | null>(null);
   const [costWarning, setCostWarning] = useState<BudgetWarning | null>(null);
@@ -216,6 +232,7 @@ export const useAI = () => {
     sesLabel: string,
     issueStr: string,
     proMode: boolean,
+    mode: BrainstormMode,
   ) => {
     const dc = proMode ? PRO_DEPTH[dep] : FREE_DEPTH[dep];
 
@@ -379,7 +396,7 @@ export const useAI = () => {
 
     // ── ドメイン知識注入 ──
     const issueTexts = form.issues.filter((x) => x.text.trim()).map((x) => x.text);
-    const hrDetected = isHRContext(form.productService, issueTexts);
+    const hrDetected = mode === 'agent' || isHRContext(form.productService, issueTexts);
     const hrContext = hrDetected ? getHRDomainContext(proMode) : '';
     const engDetected =
       isEngineeringPlayer || isEngineeringContext(form.productService, issueTexts);
@@ -502,10 +519,30 @@ S（事実）→ C（なぜダメか。標準施策で解決しない構造的�
       ? `"keyIssue":"最重要イシューを1文で特定","funnelStage":"ボトルネックのファネルステージ名",`
       : '';
 
+    // ── 入口（紹介エージェント・マーケター）向けの指示 ──
+    const isEntry = isEntryMode(mode);
+    const entryRules = isEntry
+      ? `
+【この相談の決まり】
+- 相談者は${mode === 'agent' ? '人材紹介会社のエージェント（CAまたはRA）' : '自社のマーケティング担当者'}。提案の1つ以上は、1人で今週中に始められるものにする
+- 相談者が書いていない数字を使うときは、直後に必ず「（仮の値）」と付ける
+- 業界の目安を書くときは「会社や領域で大きく変わる」と添える
+- firstStep には、最初にやる案を1つだけ選び、今週の最初の一歩を書く`
+      : '';
+    const firstStepJson = isEntry
+      ? `"firstStep":{"ideaIndex":最初にやる案の番号(ideasの0始まり),"reason":"それを最初にやる理由を1文","action":"今週の最初の一歩。誰が何をするかを1文"},`
+      : '';
+
+    // 入口モードでは求めない。一言の状況からは、点数の根拠を示せないため
+    const feasibilityJson = isEntry
+      ? ''
+      : `,"feasibility":{"total":総合を0〜100の整数,"resource":リソース充足度を0〜100の整数,"techDifficulty":技術的容易性(高=容易)を0〜100の整数,"orgAcceptance":組織受容性を0〜100の整数}`;
+
     if (proMode) {
       return `【あなたの役割】
 ${roleDescription}
 ${deepExpert}${playerOutputReqs}
+${entryRules}
 
 【前提条件】
 ${commonConditions}。
@@ -521,12 +558,12 @@ ${hrContext ? `\n${hrContext}` : ''}${engContext ? `\n${engContext}` : ''}${desi
 セッション: ${sesLabel} / 分析深度: ${dc.label}
 
 【出力形式】JSONのみ・コードブロック不要:
-{"understanding":"${dmap.understanding}",${hrJson}"ideas":[${dc.ideas}個: {"title":"8語以内の行動起点タイトル","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High","feasibility":{"total":0-100総合,"resource":0-100リソース充足度,"techDifficulty":0-100技術的容易性(高=容易),"orgAcceptance":0-100組織受容性}}],"suggestions":["深掘り質問を5個。抽象的な方向性の質問ではなく、(1)次に取得すべき具体的データを指定する質問 (2)仮説の検証に必要な情報を問う質問 (3)意思決定に直結する判断軸を問う質問 を優先すること"]}`;
+{"understanding":"${dmap.understanding}",${hrJson}${firstStepJson}"ideas":[${dc.ideas}個: {"title":"8語以内の行動起点タイトル","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High"${feasibilityJson}}],"suggestions":["深掘り質問を5個。抽象的な方向性の質問ではなく、(1)次に取得すべき具体的データを指定する質問 (2)仮説の検証に必要な情報を問う質問 (3)意思決定に直結する判断軸を問う質問 を優先すること"]}`;
     } else {
       return `ビジネスコンサルとして建設的に分析。${rd.lens}の観点。${hrContext ? ` ${hrContext}` : ''}${engContext ? ` ${engContext}` : ''}${designContext ? ` ${designContext}` : ''}${playerOutputReqs ? ` ${playerOutputReqs.trim()}` : ''}${compIntel ? ` [データ] ${compIntel.replace(/\n/g, ' ')}${hasCompetitors ? ' 【必須】各競合企業について事業概要・強み・弱みを understanding 内に含めること' : ''}` : ''}
-対象: ${form.productService} / 目標: ${form.teamGoals}${issueStr ? ` / 課題: ${issueStr}` : ''}
+対象: ${form.productService} / 目標: ${form.teamGoals}${issueStr ? ` / 課題: ${issueStr}` : ''}${entryRules}
 JSONのみ回答:
-{"understanding":"${dmap.understanding}",${hrJson}"ideas":[${dc.ideas}個: {"title":"6語以内","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High","feasibility":{"total":0-100,"resource":0-100,"techDifficulty":0-100,"orgAcceptance":0-100}}],"suggestions":["深掘り質問を4個"]}`;
+{"understanding":"${dmap.understanding}",${hrJson}${firstStepJson}"ideas":[${dc.ideas}個: {"title":"6語以内","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High"${feasibilityJson}}],"suggestions":["深掘り質問を4個"]}`;
     }
   };
 
@@ -542,6 +579,7 @@ JSONのみ回答:
       provider: LLMProvider = 'openai',
       localEndpoint?: string,
       localModel?: string,
+      mode: BrainstormMode = 'strategy',
     ) => {
       if (!form.productService || !form.teamGoals) {
         setError('必須項目（*）を入力');
@@ -560,7 +598,7 @@ JSONのみ回答:
       setHist([]);
       setActiveForm(form);
 
-      const prompt = buildPrompt(pn, form, dep, sesLabel, issueStr, proMode);
+      const prompt = buildPrompt(pn, form, dep, sesLabel, issueStr, proMode, mode);
       resetCycle();
 
       try {
@@ -589,6 +627,13 @@ JSONのみ回答:
         onSuccess(parsed, prompt);
       } catch (e: unknown) {
         console.error(e);
+        // 相談の中身に合わない定型文を結果として見せない
+        if (isEntryMode(mode)) {
+          setError(
+            `結果を出せませんでした: ${e instanceof Error ? e.message : String(e)}\n入力は残っています。少し待ってから、もう一度お試しください。`,
+          );
+          return;
+        }
         setError(
           `生成に失敗しました: ${e instanceof Error ? e.message : String(e)}\nテンプレート結果を表示しています。設定パネルからAPIキーを登録するとAI分析が利用できます。`,
         );
@@ -995,13 +1040,14 @@ ${NATURAL_JP_RULES_SHORT}`,
     async (
       idea: Idea,
       ideaIndex: number,
+      block = 0,
       apiKey = '',
       provider: LLMProvider = 'openai',
       localEndpoint?: string,
       localModel?: string,
     ) => {
       if (!results) return;
-      const drillId = `${idea.title}-${ideaIndex}`;
+      const drillId = `${block}-${ideaIndex}`;
       setDrillingDownId(drillId);
       setError(null);
 
@@ -1051,9 +1097,7 @@ ${NATURAL_JP_RULES_SHORT}`,
 
         setResults((p) => {
           if (!p) return p;
-          const nextIdeas = [...p.ideas];
-          nextIdeas[ideaIndex] = { ...nextIdeas[ideaIndex], subIdeas };
-          return { ...p, ideas: nextIdeas };
+          return patchIdea(p, block, ideaIndex, { subIdeas });
         });
       } catch (e: unknown) {
         setError(`カードの深掘りに失敗しました: ${e instanceof Error ? e.message : String(e)}`);
@@ -1064,7 +1108,68 @@ ${NATURAL_JP_RULES_SHORT}`,
     [results, modelId, activeForm],
   );
 
+  /** 履歴や見本を開く。以後の深掘り・見直しは、この入力と結果をもとにする */
+  const restore = useCallback((form: BrainstormForm | null, next: AIResults | null) => {
+    setActiveForm(form);
+    setResults(next);
+    setHist([]);
+    setReviewText('');
+    setError(null);
+  }, []);
+
+  /** 案から、相手に送る文・社内共有の文・確認する数字を作る */
+  const createDraft = async (
+    target: { idea: Idea; block: number; index: number },
+    kind: DraftKind,
+    label: string,
+    apiKey = '',
+    provider: LLMProvider = 'openai',
+    localEndpoint?: string,
+    localModel?: string,
+  ) => {
+    setDraftingId(draftId(target.block, target.index, kind));
+    setError(null);
+    try {
+      const messages: ChatMessage[] = [
+        {
+          role: 'system',
+          content: `あなたは、現場の担当者がそのまま使える文章を書く編集者です。丁寧で平易な日本語で書き、大げさな修飾や売り込みの決まり文句は使わないでください。`,
+        },
+        { role: 'user', content: draftPrompt(target.idea, kind, label, activeForm) },
+      ];
+      const { content } = await callWithTracking(
+        'drillDown',
+        messages,
+        CHAT_MAX_TOKENS,
+        false,
+        apiKey,
+        { taskType: 'drillDown', depth: 2, messages },
+        provider,
+        localEndpoint,
+        localModel,
+      );
+      const text = extractMarkdown(content);
+      setResults((p) => {
+        if (!p) return p;
+        const ideas = target.block ? p.refinements?.[target.block - 1]?.results?.ideas : p.ideas;
+        const current = ideas?.[target.index];
+        // 待っている間に別の相談を開いていたら、書き込まない
+        if (current?.title !== target.idea.title) return p;
+        return patchIdea(p, target.block, target.index, {
+          drafts: { ...current.drafts, [kind]: text },
+        });
+      });
+    } catch (e: unknown) {
+      setError(`「${label}」を作れませんでした: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setDraftingId(null);
+    }
+  };
+
   return {
+    restore,
+    createDraft,
+    draftingId,
     modelId,
     setModelId,
     connStatus,

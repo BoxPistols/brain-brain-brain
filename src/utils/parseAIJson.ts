@@ -1,4 +1,4 @@
-import { AIResults, FeasibilityScore } from '../types';
+import { AIResults, FeasibilityScore, FirstStep } from '../types';
 
 /**
  * AIレスポンスからJSONを抽出・修復してパースする。
@@ -81,20 +81,31 @@ function tryRepairTruncated(text: string): unknown | null {
   return null;
 }
 
+/** 4つの数字がそろわないときは undefined。仮の点数で埋めると、AIの評価に見えてしまう */
 function parseFeasibility(raw: unknown): FeasibilityScore | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const obj = raw as Record<string, unknown>;
-  const clamp = (v: unknown): number => {
-    const n = Number(v);
-    if (Number.isNaN(n)) return 50;
-    return Math.max(0, Math.min(100, Math.round(n)));
+  const score = (v: unknown): number =>
+    typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')
+      ? Math.max(0, Math.min(100, Math.round(Number(v))))
+      : NaN;
+  const f = {
+    total: score(obj.total),
+    resource: score(obj.resource),
+    techDifficulty: score(obj.techDifficulty),
+    orgAcceptance: score(obj.orgAcceptance),
   };
-  return {
-    total: clamp(obj.total),
-    resource: clamp(obj.resource),
-    techDifficulty: clamp(obj.techDifficulty),
-    orgAcceptance: clamp(obj.orgAcceptance),
-  };
+  return Object.values(f).some(Number.isNaN) ? undefined : f;
+}
+
+/** 存在しない案を指しているときは捨てる（画面側で選び直す） */
+function parseFirstStep(raw: unknown, ideaCount: number): FirstStep | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { ideaIndex, reason, action } = raw as Record<string, unknown>;
+  const index = Number(ideaIndex);
+  if (!Number.isInteger(index) || index < 0 || index >= ideaCount) return undefined;
+  if (typeof action !== 'string' || !action.trim()) return undefined;
+  return { ideaIndex: index, reason: typeof reason === 'string' ? reason : '', action };
 }
 
 /**
@@ -147,6 +158,7 @@ function validateStructure(data: unknown): AIResults {
       : undefined,
     keyIssue: typeof obj.keyIssue === 'string' ? obj.keyIssue : undefined,
     funnelStage: typeof obj.funnelStage === 'string' ? obj.funnelStage : undefined,
+    firstStep: parseFirstStep(obj.firstStep, ideas.length),
   };
 }
 

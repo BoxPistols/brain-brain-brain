@@ -43,28 +43,28 @@ const Section: React.FC<{ title: string; children: React.ReactNode; noBorder?: b
 const steps = [
   {
     icon: Target,
-    label: 'セッションタイプを選択',
-    desc: 'マーケティング・グロース・新規事業など目的に合った分析軸を選びます',
+    label: '課題を選ぶ',
+    desc: '「紹介エージェント」か「マーケター」を選び、解決したい課題を1つ選びます',
   },
   {
     icon: Layers,
-    label: 'サービス名・目標・課題を入力',
-    desc: '分析対象のサービスと、チームの目標・現状課題を記入します',
-  },
-  {
-    icon: SlidersHorizontal,
-    label: '分析深度を選択',
-    desc: 'Lite〜High-Classの4段階。深いほど詳細な分析が得られます',
+    label: '今の状況を書く',
+    desc: 'うまくいっていないことを一言で書きます。候補者の氏名や連絡先は書かないでください',
   },
   {
     icon: Sparkles,
-    label: '「戦略アイデア生成」で分析開始',
-    desc: 'AIが状況を分析し、優先度付きの戦略アイデアを生成します',
+    label: '「打ち手を出す」を押す',
+    desc: '今週やることと、優先度順の案が出ます。先に「結果の見本を見る」で確かめられます',
   },
   {
     icon: Search,
-    label: '深掘り・ブラッシュアップ',
-    desc: '気になるアイデアの深掘り分析や、追加指示でのブラッシュアップが可能です',
+    label: '文を作って使う',
+    desc: '各案から、相手に送る文・社内共有の文・確認する数字を作れます',
+  },
+  {
+    icon: SlidersHorizontal,
+    label: '結果を書いて見直す',
+    desc: '案に「やる・実行中・終わった」と結果のメモを付けると、次回その続きから見直せます',
   },
 ];
 
@@ -83,15 +83,15 @@ const sessionTypes = [
 const features = [
   {
     icon: FlaskConical,
-    label: 'Seed',
-    desc: 'サンプルデータを投入して、すぐに動作を試せます',
-    tip: 'ヘッダーのSeedボタンから選択',
+    label: '見本',
+    desc: 'さまざまな業種の入力例と結果を見られます',
+    tip: '「その他の用途」を選び、ヘッダーの「見本」から選択',
   },
   {
     icon: Database,
-    label: 'ログ',
-    desc: 'セッション結果の自動保存・エクスポート・インポート',
-    tip: 'ヘッダーのログボタンから管理',
+    label: 'これまでの相談',
+    desc: '結果と進み具合をこのブラウザに保存し、続きから開けます',
+    tip: 'ヘッダーの「これまでの相談」から開く',
   },
   {
     icon: Eye,
@@ -103,7 +103,7 @@ const features = [
     icon: Columns2,
     label: 'レイアウト',
     desc: '左右パネルの比率をプリセットやドラッグで調整',
-    tip: 'ヘッダーのレイアウトプリセットから変更',
+    tip: '「その他の用途」のヘッダー、または境目のドラッグで変更',
   },
   {
     icon: Sun,
@@ -114,7 +114,7 @@ const features = [
 ];
 
 const shortcuts = [
-  { keys: ['Cmd/Ctrl', 'Enter'], desc: '戦略アイデア生成を実行' },
+  { keys: ['Cmd/Ctrl', 'Enter'], desc: '入力欄: 打ち手を出す / 見直し欄: 見直す' },
   { keys: ['Esc'], desc: 'モーダルを閉じる' },
 ];
 
@@ -127,11 +127,11 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-md animate-[fadeIn_200ms_ease-out]"
+        className="absolute inset-0 bg-black/50 animate-[fadeIn_200ms_ease-out]"
         onClick={onClose}
       />
       <div
-        className="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl animate-[scaleIn_200ms_ease-out]"
+        className="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 bg-white dark:bg-slate-900 animate-[scaleIn_200ms_ease-out]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="app-help-title"
@@ -139,7 +139,7 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/60 dark:border-white/10 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand/90 backdrop-blur-sm flex items-center justify-center shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-brand/90 flex items-center justify-center shadow-sm">
               <HelpCircle className="w-[18px] h-[18px] text-white" />
             </div>
             <h2 id="app-help-title" className={`text-base font-semibold ${T.t1}`}>
@@ -159,17 +159,13 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 overscroll-contain">
           {/* 概要 */}
-          <div className="p-4 rounded-xl mb-5 bg-brand-50/80 dark:bg-brand-light/20 border border-brand-light/60 dark:border-brand-light/30 backdrop-blur-sm">
-            <p className="text-sm text-brand-dark dark:text-brand-light leading-relaxed">
-              <strong>BrainBrainBrain</strong>{' '}
-              は、AIを活用してビジネス戦略のアイデアを生成・深掘りするツールです。
-              サービスや事業の課題を入力すると、優先度・実行難易度・インパクト付きの戦略提案を受け取れます。
+          <div className="p-4 rounded-xl mb-5 bg-brand-50 dark:bg-brand-light/15 border border-brand-light/60 dark:border-brand-light/30">
+            <p className={`text-sm leading-relaxed ${T.t1}`}>
+              紹介エージェントとマーケターの課題から、今週やることと優先度順の案を出すツールです。ほかの業種や目的は「その他の用途」で扱えます。
             </p>
-            <p className="text-[13px] text-brand/80 dark:text-brand-light/80 mt-2 leading-relaxed">
-              フリーモードでもお試しいただけますが、より高品質な分析には
-              <strong>ご自身のOpenAI APIキー</strong>の設定、または
-              <strong>ローカルLLM</strong>（Ollama / LM Studio）の利用を推奨しています。
-              設定画面から切り替えでき、分析深度Lv4やすべての深掘り機能が解放されます。
+            <p className={`text-[13px] mt-2 leading-relaxed ${T.t2}`}>
+              APIキーなしで使えます。ご自身のOpenAI APIキーか、ローカルLLM（Ollama / LM
+              Studio）を設定すると、分析の深さLv4とすべての深掘りも使えます。
             </p>
           </div>
 
@@ -194,12 +190,12 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
           </Section>
 
           {/* セッションタイプ */}
-          <Section title="セッションタイプ">
+          <Section title="分析の種類（その他の用途）">
             <div className="grid grid-cols-3 gap-2">
               {sessionTypes.map(({ key, label }) => (
                 <div
                   key={key}
-                  className="px-3 py-2.5 rounded-lg text-[13px] text-center bg-white/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 backdrop-blur-sm text-slate-600 dark:text-slate-400"
+                  className="px-3 py-2.5 rounded-lg text-[13px] text-center bg-white/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 text-slate-600 dark:text-slate-400"
                   title={label}
                 >
                   {label}
@@ -207,15 +203,15 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
               ))}
             </div>
             <p className={`text-[13px] ${T.t3} mt-2.5 leading-relaxed`}>
-              選択したタイプに応じて、課題テンプレート・目標サジェスト・深掘り質問が自動最適化されます。
+              選んだ種類に応じて、課題の例・目標の候補・深掘りの質問が変わります。
             </p>
           </Section>
 
           {/* 分析深度 */}
-          <Section title="分析深度">
+          <Section title="分析の深さ">
             <div className="grid grid-cols-2 gap-2.5">
               <div
-                className="p-3.5 rounded-xl bg-white/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 backdrop-blur-sm"
+                className="p-3.5 rounded-xl bg-white/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10"
                 title="APIキーなしで利用可能"
               >
                 <div className="flex items-center gap-2 mb-2.5">
@@ -236,16 +232,16 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
                 </ul>
               </div>
               <div
-                className="p-3.5 rounded-xl border border-brand-light/60 dark:border-brand-light/40 bg-brand-50/80 dark:bg-brand-light/15 backdrop-blur-sm"
+                className="p-3.5 rounded-xl border border-brand-light/60 dark:border-brand-light/40 bg-brand-50/80 dark:bg-brand-light/15"
                 title="自分のAPIキーで利用可能"
               >
                 <div className="flex items-center gap-2 mb-2.5">
                   <Zap className="w-[18px] h-[18px] text-brand dark:text-brand-light" />
-                  <span className="text-sm font-semibold text-brand-dark dark:text-brand-light">
+                  <span className="text-sm font-semibold text-brand-dark dark:text-white">
                     プロモード
                   </span>
                 </div>
-                <ul className="text-[13px] text-brand-dark/80 dark:text-brand-light/80 space-y-1.5">
+                <ul className="text-[13px] text-brand-dark dark:text-slate-200 space-y-1.5">
                   {[
                     'Lv1 Quick — 概要（〜5分）',
                     'Lv2 Standard — 標準（〜15分）',
@@ -294,7 +290,7 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
               ].map(({ icon: Icon, label, steps: st }) => (
                 <div
                   key={label}
-                  className="p-3 rounded-xl bg-white/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 backdrop-blur-sm"
+                  className="p-3 rounded-xl bg-white/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10"
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <Icon className={`w-[18px] h-[18px] ${T.t2}`} />
@@ -308,7 +304,7 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
                 </div>
               ))}
             </div>
-            <div className="mt-3 p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-900/15 border border-emerald-200/60 dark:border-emerald-700/30 backdrop-blur-sm">
+            <div className="mt-3 p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-900/15 border border-emerald-200/60 dark:border-emerald-700/30">
               <p className="text-[13px] text-emerald-700 dark:text-emerald-300 leading-relaxed">
                 <strong>推奨モデル:</strong>{' '}
                 llama3.2（軽量・高速）、gemma2（バランス型）、qwen2.5（日本語対応）。 VRAM
@@ -322,7 +318,7 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
             <div className="space-y-3">
               {features.map(({ icon: Icon, label, desc, tip }) => (
                 <div key={label} className="flex items-start gap-3" title={tip}>
-                  <div className="p-2 rounded-lg bg-white/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 backdrop-blur-sm shrink-0">
+                  <div className="p-2 rounded-lg bg-white/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 shrink-0">
                     <Icon className={`w-[18px] h-[18px] ${T.t2}`} />
                   </div>
                   <div>
@@ -401,7 +397,7 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
 
           {/* Tip */}
           <div
-            className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-900/15 border border-amber-200/60 dark:border-amber-700/30 backdrop-blur-sm"
+            className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-900/15 border border-amber-200/60 dark:border-amber-700/30"
             title="APIキー設定のヒント"
           >
             <p className="text-[13px] text-amber-700 dark:text-amber-300 leading-relaxed">

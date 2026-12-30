@@ -72,9 +72,9 @@ export const CompetitiveIntelSection: React.FC<Props> = ({ form, setForm }) => {
         <span className={`text-xs font-semibold ${T.t2} flex items-center gap-1.5`}>
           <BarChart3 className="w-3.5 h-3.5" />
           競合・データ情報
-          <span className={`text-[10px] font-normal ${T.t3}`}>（任意）</span>
+          <span className={`text-xs font-normal ${T.t3}`}>（任意）</span>
           {filledCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-brand-50 dark:bg-brand-light/30 text-brand dark:text-white">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-xs bg-brand-50 dark:bg-brand-light/30 text-brand dark:text-white">
               {filledCount}件入力済
             </span>
           )}
@@ -90,7 +90,7 @@ export const CompetitiveIntelSection: React.FC<Props> = ({ form, setForm }) => {
         <div className="px-3 pb-3 space-y-4">
           {/* 自社URL */}
           <div>
-            <label className={`text-[11px] font-medium ${T.t2} flex items-center gap-1 mb-1`}>
+            <label className={`text-xs font-medium ${T.t2} flex items-center gap-1 mb-1`}>
               <Globe className="w-3 h-3" /> 自社サービスURL
             </label>
             <input
@@ -104,7 +104,7 @@ export const CompetitiveIntelSection: React.FC<Props> = ({ form, setForm }) => {
 
           {/* 競合情報 */}
           <div>
-            <label className={`text-[11px] font-medium ${T.t2} flex items-center gap-1 mb-1`}>
+            <label className={`text-xs font-medium ${T.t2} flex items-center gap-1 mb-1`}>
               <Users className="w-3 h-3" /> 競合情報（最大3件）
             </label>
             <div className="space-y-1.5">
@@ -142,7 +142,7 @@ export const CompetitiveIntelSection: React.FC<Props> = ({ form, setForm }) => {
               <button
                 type="button"
                 onClick={addComp}
-                className={`mt-1.5 flex items-center gap-1 text-[11px] ${T.accentTxt} hover:underline cursor-pointer`}
+                className={`mt-1.5 flex items-center gap-1 text-xs ${T.accentTxt} hover:underline cursor-pointer`}
               >
                 <Plus className="w-3 h-3" /> 競合を追加
               </button>
@@ -151,7 +151,7 @@ export const CompetitiveIntelSection: React.FC<Props> = ({ form, setForm }) => {
 
           {/* 主要KPI */}
           <div>
-            <label className={`text-[11px] font-medium ${T.t2} flex items-center gap-1 mb-1`}>
+            <label className={`text-xs font-medium ${T.t2} flex items-center gap-1 mb-1`}>
               <BarChart3 className="w-3 h-3" /> 主要KPI・実績値
             </label>
             <div className="space-y-1.5">
@@ -183,7 +183,7 @@ export const CompetitiveIntelSection: React.FC<Props> = ({ form, setForm }) => {
               <button
                 type="button"
                 onClick={() => addKpi()}
-                className={`mt-1.5 flex items-center gap-1 text-[11px] ${T.accentTxt} hover:underline cursor-pointer`}
+                className={`mt-1.5 flex items-center gap-1 text-xs ${T.accentTxt} hover:underline cursor-pointer`}
               >
                 <Plus className="w-3 h-3" /> KPIを追加
               </button>
@@ -196,7 +196,7 @@ export const CompetitiveIntelSection: React.FC<Props> = ({ form, setForm }) => {
                     key={s.label}
                     type="button"
                     onClick={() => addKpi(s.label, '')}
-                    className={`px-2 py-0.5 rounded-full text-[10px] border ${T.btnGhost} hover:border-brand-light dark:hover:border-brand-light/50 cursor-pointer transition`}
+                    className={`px-2 py-0.5 rounded-full text-xs border ${T.btnGhost} hover:border-brand-light dark:hover:border-brand-light/50 cursor-pointer transition`}
                   >
                     + {s.label}
                   </button>

@@ -20,7 +20,8 @@ test.describe('スモークテスト', () => {
     await expect(logo).toBeVisible();
   });
 
-  test('フォームの主要要素が表示される', async ({ page }) => {
+  test('その他の用途: フォームの主要要素が表示される', async ({ page }) => {
+    await page.getByRole('button', { name: 'その他の用途' }).click();
     // セッションタイプ（PurposeCards 内のボタン）
     await expect(page.getByText('成約・売上を伸ばす')).toBeVisible();
     // サービス名入力
@@ -31,8 +32,9 @@ test.describe('スモークテスト', () => {
     await expect(page.getByRole('button', { name: /戦略アイデア生成/ })).toBeVisible();
   });
 
-  test('Seedボタンからサンプルデータを投入できる', async ({ page }) => {
-    const seedBtn = page.getByRole('button', { name: 'Seedデータ選択' });
+  test('その他の用途: 見本を選ぶと入力欄に入る', async ({ page }) => {
+    await page.getByRole('button', { name: 'その他の用途' }).click();
+    const seedBtn = page.getByRole('button', { name: '見本を選ぶ' });
     await seedBtn.hover();
     // ドロップダウンが表示される
     const dropdown = page.getByTestId('seed-dropdown');

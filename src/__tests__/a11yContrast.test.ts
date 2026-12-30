@@ -42,12 +42,12 @@ const BRAND_50 = '#EEF2FF';
 const ACCENT = '#D97706';
 const ACCENT_LIGHT = '#FBBF24';
 
-const LIGHT_BG = '#F8FAFC'; // slate-50
-const DARK_BG = '#020617'; // slate-950
+const LIGHT_BG = '#FAFAFA'; // slate-50
+const DARK_BG = '#242424'; // slate-950
 const CARD_LIGHT = '#FFFFFF';
-const CARD_DARK = '#0F172A'; // slate-900
-const TEXT_LIGHT = '#0F172A'; // slate-900 (on light)
-const TEXT_DARK = '#F1F5F9'; // slate-100 (on dark)
+const CARD_DARK = '#2C2C2C'; // slate-900
+const TEXT_LIGHT = '#2C2C2C'; // slate-900 (on light)
+const TEXT_DARK = '#F4F4F4'; // slate-100 (on dark)
 
 // WCAG AA: 通常テキスト ≥ 4.5, 大きいテキスト/UI ≥ 3.0
 const AA_TEXT = 4.5;

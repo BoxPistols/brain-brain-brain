@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
-  Database,
+  History,
   Settings,
   FlaskConical,
   Sun,
@@ -10,7 +10,6 @@ import {
   Columns2,
   PanelRightClose,
   HelpCircle,
-  Navigation,
 } from 'lucide-react';
 import { ConnStatus } from '../../types';
 import { T } from '../../constants/theme';
@@ -28,8 +27,9 @@ interface HeaderBarProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onShowHelp: () => void;
-  onStartTour: () => void;
   onShowLogs: () => void;
+  /** 「その他の用途」だけに出す見本と画面配置 */
+  expert: boolean;
   showCfg: boolean;
   onToggleCfg: () => void;
   lastUsedModel?: string | null;
@@ -47,8 +47,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   isDark,
   onToggleTheme,
   onShowHelp,
-  onStartTour,
   onShowLogs,
+  expert,
   showCfg,
   onToggleCfg,
   lastUsedModel,
@@ -101,12 +101,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           title="BrainBrainBrain"
         >
           <span className="font-bold text-sm leading-none" style={{ color: '#fff' }}>
-            B<sup style={{ color: '#FBBF24', fontSize: '9px' }}>3</sup>
+            B<sup style={{ color: '#FDE68A', fontSize: '12px' }}>3</sup>
           </span>
         </div>
         <div>
           <h1 className={`text-sm font-semibold ${T.t1}`}>BrainBrainBrain</h1>
-          <p className={`text-xs ${T.t3}`}>考える力を、社内に。</p>
+          <p className={`text-xs ${T.t3}`}>営業・マーケティングの打ち手を出す</p>
         </div>
       </div>
       <div className="flex items-center gap-1.5">
@@ -120,7 +120,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </div>
         )}
         <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border ${T.cardFlat} ${T.t2}`}
+          className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border ${T.cardFlat} ${T.t2}`}
           title={`使用モデル: ${modelLabel}${lastUsedModel && lastUsedModel !== modelLabel ? `（最終: ${lastUsedModel}）` : ''}`}
         >
           <span className={T.accentTxt}>◆</span> {modelLabel}
@@ -138,7 +138,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   })()
                 : null;
               return (
-                <span className={`${T.t3} text-[10px]`} title={resetLabel || undefined}>
+                <span className={`${T.t3} text-xs`} title={resetLabel || undefined}>
                   {used}/{freeRemaining.limit}件{resetLabel && `（${resetLabel}）`}
                 </span>
               );
@@ -169,7 +169,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
         <div
           ref={seedRef}
-          className="relative"
+          className={expert ? 'relative' : 'hidden'}
           onMouseEnter={() => {
             if (seedTimer.current) clearTimeout(seedTimer.current);
             setSeedOpen(true);
@@ -180,13 +180,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         >
           <button
             onClick={() => setSeedOpen((o) => !o)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition cursor-pointer"
-            title="サンプルデータを投入"
-            aria-label="Seedデータ選択"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            title="見本を選ぶ"
+            aria-label="見本を選ぶ"
             data-tour="seed"
           >
             <FlaskConical className="w-4 h-4" />
-            Seed
+            見本
           </button>
           {seedOpen && (
             <div
@@ -196,7 +196,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               {groupedSeeds.map((g) => (
                 <div key={g.type}>
                   <div
-                    className={`sticky top-0 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider ${T.t3} bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700/50`}
+                    className={`sticky top-0 px-3 py-1.5 text-xs font-semibold ${T.t3} bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700/50`}
                   >
                     {g.label}
                   </div>
@@ -207,7 +207,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                         onSeed(s.idx);
                         setSeedOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2 text-xs hover:bg-amber-50 dark:hover:bg-amber-900/20 border-b border-slate-100 dark:border-slate-700/50 last:border-b-0 transition cursor-pointer"
+                      className="w-full text-left px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-700 border-b border-slate-100 dark:border-slate-700/50 last:border-b-0 transition cursor-pointer"
                       title={`${s.label}: ${s.desc}`}
                     >
                       <div className={`font-medium ${T.t1}`}>{s.label}</div>
@@ -219,7 +219,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             </div>
           )}
         </div>
-        <div className="hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/40">
+        <div
+          className={`hidden ${expert ? 'lg:flex' : ''} items-center gap-0.5 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/40`}
+        >
           {(
             [
               { key: 'leftFocus', icon: PanelRightClose, title: '左メイン (70:30)' },
@@ -239,6 +241,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           ))}
         </div>
         <button
+          onClick={onShowLogs}
+          className={`flex items-center gap-1.5 min-h-[34px] px-2.5 rounded-lg text-xs font-medium cursor-pointer ${T.btnGhost} transition-colors`}
+        >
+          <History className="w-4 h-4" aria-hidden />
+          これまでの相談
+        </button>
+        <button
           onClick={onToggleTheme}
           className={`p-2 rounded-lg cursor-pointer ${T.btnGhost} transition-colors`}
           title={isDark ? 'ライトモードに切替' : 'ダークモードに切替'}
@@ -247,28 +256,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
         <button
-          onClick={onStartTour}
-          className={`p-2 rounded-lg cursor-pointer ${T.btnGhost} transition-colors`}
-          title="ガイドツアーを開始"
-          aria-label="ガイドツアーを開始"
-        >
-          <Navigation className="w-4 h-4" />
-        </button>
-        <button
           onClick={onShowHelp}
           className={`p-2 rounded-lg cursor-pointer ${T.btnGhost} transition-colors`}
           title="使い方ガイドを開く"
           aria-label="使い方ガイドを開く"
         >
           <HelpCircle className="w-4 h-4" />
-        </button>
-        <button
-          onClick={onShowLogs}
-          className={`p-2 rounded-lg cursor-pointer ${T.btnGhost} transition-colors`}
-          title="ログ管理を開く"
-          aria-label="ログ管理を開く"
-        >
-          <Database className="w-4 h-4" />
         </button>
         <button
           onClick={onToggleCfg}

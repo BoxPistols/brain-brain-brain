@@ -19,10 +19,10 @@ const meta = {
     onPreset: fn(),
     onToggleTheme: fn(),
     onShowHelp: fn(),
-    onStartTour: fn(),
     onShowLogs: fn(),
     onToggleCfg: fn(),
     showCfg: false,
+    expert: true,
     activePreset: 'equal',
   },
 } satisfies Meta<typeof HeaderBar>;
@@ -33,6 +33,7 @@ type Story = StoryObj<typeof meta>;
 /** Free mode: 残り回数表示 */
 export const FreeMode: Story = {
   args: {
+    expert: true,
     proMode: false,
     modelLabel: '6 Luna',
     connStatus: { status: 'idle', msg: '' },
@@ -45,6 +46,7 @@ export const FreeMode: Story = {
 /** Pro mode: Pro バッジ */
 export const ProMode: Story = {
   args: {
+    expert: true,
     proMode: true,
     modelLabel: '6 Luna',
     connStatus: { status: 'ok', msg: '接続成功' },
@@ -57,6 +59,7 @@ export const ProMode: Story = {
 /** 6 Luna 表示 */
 export const WithNanoModel: Story = {
   args: {
+    expert: true,
     proMode: true,
     modelLabel: '6 Luna',
     connStatus: { status: 'ok', msg: '接続成功' },

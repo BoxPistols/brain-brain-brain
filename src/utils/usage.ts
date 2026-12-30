@@ -76,3 +76,8 @@ export function countStep(step: UsageStep): void {
     // 記録できない環境では、次回も初めての利用として数える
   }
 }
+
+/** 見本を閉じて、自分の相談に戻った */
+export function closeSample(): void {
+  sampleOpen = false;
+}
