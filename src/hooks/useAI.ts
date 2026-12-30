@@ -533,6 +533,11 @@ S（事実）→ C（なぜダメか。標準施策で解決しない構造的�
       ? `"firstStep":{"ideaIndex":最初にやる案の番号(ideasの0始まり),"reason":"それを最初にやる理由を1文","action":"今週の最初の一歩。誰が何をするかを1文"},`
       : '';
 
+    // 入口モードでは求めない。一言の状況からは、点数の根拠を示せないため
+    const feasibilityJson = isEntry
+      ? ''
+      : `,"feasibility":{"total":総合を0〜100の整数,"resource":リソース充足度を0〜100の整数,"techDifficulty":技術的容易性(高=容易)を0〜100の整数,"orgAcceptance":組織受容性を0〜100の整数}`;
+
     if (proMode) {
       return `【あなたの役割】
 ${roleDescription}
@@ -553,12 +558,12 @@ ${hrContext ? `\n${hrContext}` : ''}${engContext ? `\n${engContext}` : ''}${desi
 セッション: ${sesLabel} / 分析深度: ${dc.label}
 
 【出力形式】JSONのみ・コードブロック不要:
-{"understanding":"${dmap.understanding}",${hrJson}${firstStepJson}"ideas":[${dc.ideas}個: {"title":"8語以内の行動起点タイトル","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High","feasibility":{"total":0-100総合,"resource":0-100リソース充足度,"techDifficulty":0-100技術的容易性(高=容易),"orgAcceptance":0-100組織受容性}}],"suggestions":["深掘り質問を5個。抽象的な方向性の質問ではなく、(1)次に取得すべき具体的データを指定する質問 (2)仮説の検証に必要な情報を問う質問 (3)意思決定に直結する判断軸を問う質問 を優先すること"]}`;
+{"understanding":"${dmap.understanding}",${hrJson}${firstStepJson}"ideas":[${dc.ideas}個: {"title":"8語以内の行動起点タイトル","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High"${feasibilityJson}}],"suggestions":["深掘り質問を5個。抽象的な方向性の質問ではなく、(1)次に取得すべき具体的データを指定する質問 (2)仮説の検証に必要な情報を問う質問 (3)意思決定に直結する判断軸を問う質問 を優先すること"]}`;
     } else {
       return `ビジネスコンサルとして建設的に分析。${rd.lens}の観点。${hrContext ? ` ${hrContext}` : ''}${engContext ? ` ${engContext}` : ''}${designContext ? ` ${designContext}` : ''}${playerOutputReqs ? ` ${playerOutputReqs.trim()}` : ''}${compIntel ? ` [データ] ${compIntel.replace(/\n/g, ' ')}${hasCompetitors ? ' 【必須】各競合企業について事業概要・強み・弱みを understanding 内に含めること' : ''}` : ''}
 対象: ${form.productService} / 目標: ${form.teamGoals}${issueStr ? ` / 課題: ${issueStr}` : ''}${entryRules}
 JSONのみ回答:
-{"understanding":"${dmap.understanding}",${hrJson}${firstStepJson}"ideas":[${dc.ideas}個: {"title":"6語以内","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High","feasibility":{"total":0-100,"resource":0-100,"techDifficulty":0-100,"orgAcceptance":0-100}}],"suggestions":["深掘り質問を4個"]}`;
+{"understanding":"${dmap.understanding}",${hrJson}${firstStepJson}"ideas":[${dc.ideas}個: {"title":"6語以内","description":"${dmap.desc}","priority":"High/Medium/Low","effort":"Low/Medium/High","impact":"Low/Medium/High"${feasibilityJson}}],"suggestions":["深掘り質問を4個"]}`;
     }
   };
 
