@@ -75,15 +75,17 @@ export interface Design {
     | 'accent5'
     | 'accent6',
     string
-  >;
+  > &
+    Partial<Record<'hlink' | 'folHlink', string>>;
   headFont: string;
   bodyFont: string;
   /** 主役の色の上に置く文字の色 */
   onMain: string;
   /** 白い面で主役として見せる文字の色 */
   mainText: string;
-  radius: number;
   numberShape: 'rect' | 'ellipse';
+  /** 絵のアイコンの代わりに円を置く */
+  plainIcons?: boolean;
   frames: Record<Frame, FrameSpec>;
   cover: (k: Kit, c: DeckContent) => void;
   action: (k: Kit, c: DeckContent) => void;
@@ -205,14 +207,15 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
     o: {
       kind?: Parameters<Slide['addShape']>[0];
       tint?: number;
+      rotate?: number;
     } = {},
   ) =>
-    s.addShape(o.kind ?? (design.radius ? 'roundRect' : 'rect'), {
+    s.addShape(o.kind ?? 'rect', {
       x,
       y,
       w,
       h,
-      ...(!o.kind && design.radius ? { rectRadius: design.radius } : {}),
+      ...(o.rotate ? { rotate: o.rotate } : {}),
       fill: { color, transparency: o.tint ?? 0 },
     });
 
@@ -241,7 +244,9 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
   };
 
   const icon = (s: Slide, n: DeckIcon, x: number, y: number, d: number, tone: 'light' | 'dark') =>
-    s.addImage({ data: icons[tone][n], x, y, w: d, h: d });
+    design.plainIcons
+      ? shape(s, [x, y, d, d], POINT, { kind: 'ellipse' })
+      : s.addImage({ data: icons[tone][n], x, y, w: d, h: d });
 
   /** 4分の1の円。角 corner を中心にして升目いっぱいに描く */
   const quarter = (
@@ -275,18 +280,9 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
     });
   };
 
-  /** 話し言葉を入れる吹き出し。右下に小さな三角を付ける */
-  const bubble = (s: Slide, [x, y, w, h]: Box, color: string) => {
-    s.addShape('rtTriangle', {
-      x: x + 0.7,
-      y: y + h - 0.02,
-      w: 0.5,
-      h: 0.42,
-      flipV: true,
-      fill: { color },
-    });
-    shape(s, [x, y, w, h], color);
-  };
+  /** 横の細い罫線 */
+  const rule = (s: Slide, x: number, y: number, w: number, color = RULE) =>
+    s.addShape('line', { x, y, w, h: 0, line: { color, width: color === RULE ? 0.75 : 1.25 } });
 
   /** 案の番号 */
   const number = (
@@ -341,7 +337,7 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
     });
   };
 
-  return { pptx, design, slide, shape, quarter, bubble, text, icon, number, block };
+  return { pptx, design, slide, shape, quarter, rule, text, icon, number, block };
 };
 
 export type Kit = ReturnType<typeof createKit>;
