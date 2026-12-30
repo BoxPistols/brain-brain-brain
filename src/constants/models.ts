@@ -6,6 +6,31 @@ export const isProMode = (apiKey: string): boolean => {
   return k.startsWith('sk-') && k.length >= 20;
 };
 
+/** 失敗した応答を、画面に出す文にする */
+const errorFromResponse = async (r: Response, ownKey: boolean): Promise<Error> => {
+  const raw = await r.text().catch(() => '');
+  let message = raw;
+  try {
+    const parsed = JSON.parse(raw);
+    // 中継の回数制限は、理由と戻る時刻を含む文をそのまま出す
+    if (parsed?.code === 'person_limit' || parsed?.code === 'global_limit') {
+      return new Error(String(parsed.error));
+    }
+    // OpenAI側の残高・予算切れは、待っても直らない
+    if (parsed?.error?.code === 'insufficient_quota') {
+      return new Error(
+        ownKey
+          ? 'APIキーの残高か利用上限を使い切っています。OpenAIの管理画面で確認してください。'
+          : '無料枠の予算を使い切ったため、いまは生成できません。設定からご自身のAPIキーを入力すると使えます。',
+      );
+    }
+    message = String(parsed?.error?.message || parsed?.error || raw);
+  } catch {
+    // JSONでなければ、受け取った文字列のまま使う
+  }
+  return new Error(friendlyError(r.status, message.slice(0, 300)));
+};
+
 const friendlyError = (status: number, body: string): string => {
   if (status === 429)
     return 'リクエストが集中しています。1分ほど待ってから「生成」ボタンを再度押してください。';
@@ -93,17 +118,7 @@ export const testConn = async (modelId: string, apiKey = ''): Promise<string> =>
       messages: [{ role: 'user', content: 'Say exactly: OK' }],
     }),
   });
-  if (!r.ok) {
-    let body = '';
-    try {
-      body = await r.text();
-      const parsed = JSON.parse(body);
-      body = String(parsed?.error?.message || parsed?.error || body);
-    } catch {
-      // body retains raw text
-    }
-    throw new Error(friendlyError(r.status, body.slice(0, 300)));
-  }
+  if (!r.ok) throw await errorFromResponse(r, isProMode(apiKey ?? ''));
   const d = await r.json();
   return d.model || resolvedId;
 };
@@ -135,18 +150,7 @@ const callAPI = async (
       ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
     }),
   });
-  if (!r.ok) {
-    let body = '';
-    try {
-      body = await r.text();
-      const parsed = JSON.parse(body);
-      if (parsed?.error?.message) body = parsed.error.message;
-      else if (parsed?.error && typeof parsed.error === 'string') body = parsed.error;
-    } catch {
-      // テキストがそのまま body に残る
-    }
-    throw new Error(friendlyError(r.status, body.slice(0, 300)));
-  }
+  if (!r.ok) throw await errorFromResponse(r, isProMode(apiKey ?? ''));
   const data = await r.json();
   const content = data.choices?.[0]?.message?.content || '';
   if (!content && data.choices?.[0]?.finish_reason === 'length') {
