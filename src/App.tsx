@@ -36,6 +36,7 @@ import {
   downloadPptx,
   downloadPptxHighClass,
 } from './utils/report';
+import { countStep } from './utils/usage';
 import { T } from './constants/theme';
 import {
   MODELS,
@@ -117,6 +118,7 @@ export default function App() {
     setResults(results);
     setConnStatus({ status: 'idle', msg: '' });
     setIsSeedData(true);
+    countStep('sample');
   };
 
   // API key (persisted in localStorage)
@@ -329,6 +331,7 @@ export default function App() {
       sesLabel,
       issueStr,
       (res, prompt) => {
+        countStep('result');
         if (stgSettings.autoSave) saveLog(pn, form, res, prompt, modelLabel, dep, mode);
       },
       apiKey,
@@ -579,6 +582,7 @@ export default function App() {
                 report && results
                   ? (fmt) => {
                       const ts = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
+                      countStep('export');
                       switch (fmt) {
                         case 'md':
                           dlFile(report, `${usedName}_${ts}.md`, 'text/markdown');
@@ -664,6 +668,7 @@ export default function App() {
             results
               ? (fmt) => {
                   const ts = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
+                  countStep('export');
                   switch (fmt) {
                     case 'csv':
                       dlFile(

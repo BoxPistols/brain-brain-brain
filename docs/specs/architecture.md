@@ -146,3 +146,21 @@ src/
 - 状態管理ライブラリ不使用（React hooks + localStorage）
 - サーバーサイドレンダリング不要（SEO 不要のツール）
 - localStorage 容量制限（5-10MB、ログ200件上限で管理）
+
+## 共用APIキーの制限
+
+`/api/openai` は公開URLなので、Freeモードの内容は `api/_limits.ts` で組み直してから送る。
+
+| 項目 | 制限 |
+|---|---|
+| モデル | `gpt-6-luna` のみ |
+| 出力 | 24,000トークンまで |
+| 入力 | 16メッセージ、合計120,000文字まで |
+| 送る項目 | `model` `messages` `max_completion_tokens` `response_format`(JSON)のみ |
+
+ユーザー自身のAPIキーを使う場合は制限しない。
+
+## 利用回数の計測
+
+`src/utils/usage.ts` が Vercel Web Analytics へ段階名だけを送る（`/step/sample` `/step/result` `/step/export` など）。
+入力内容、結果、プロジェクト名は送らない。別の日に再び使ったかどうかは、ブラウザ内の最終利用日で判定する。
