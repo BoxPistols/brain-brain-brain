@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { limitFreeRequest } from './_limits.js';
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 const REQUEST_TIMEOUT_MS = 55_000; // Vercel function timeout (60s) より余裕を持たせる
@@ -56,8 +57,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const isProMode = userKey?.startsWith('sk-');
   const apiKey = isProMode ? userKey : process.env.OPENAI_API_KEY;
 
-  // Free mode のみレート制限
+  // Free mode のみ、内容の制限とレート制限をかける（断るものは回数に数えない）
+  let body: unknown = req.body;
   if (!isProMode) {
+    const limited = limitFreeRequest(req.body);
+    if (!limited.ok) {
+      return res.status(limited.status).json({ error: limited.error });
+    }
+    body = limited.body;
+
     const ip = getClientIP(req);
     if (!checkRateLimit(ip)) {
       return res.status(429).json({
@@ -86,7 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
-        body: JSON.stringify(req.body),
+        body: JSON.stringify(body),
         signal: controller.signal,
       });
     } finally {
