@@ -1,4 +1,5 @@
 /** 相談（入力 → 結果 → 実行 → 見直し）を組み立てる純粋関数 */
+import { WRITING_RULES } from '../constants/writingRules';
 import type {
   AIResults,
   BrainstormForm,
@@ -220,5 +221,7 @@ ${idea.description}
 【依頼】「${label}」を作ってください。
 - ${DRAFT_RULES[kind]}
 - 入力に無い実績や数字を事実として書かない。必要なら「（仮の値）」と付ける
-- 前置きや解説は書かず、本文だけを返す`;
+- 前置きや解説は書かず、本文だけを返す
+
+${WRITING_RULES}`;
 }

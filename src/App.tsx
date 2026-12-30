@@ -652,7 +652,7 @@ export default function App() {
                         <>
                           <Sparkles className="w-4 h-4" />
                           {isEntry
-                            ? '打ち手を出す'
+                            ? '今週やることを出す'
                             : mode === 'player'
                               ? '実行プラン生成'
                               : mode === 'designer'

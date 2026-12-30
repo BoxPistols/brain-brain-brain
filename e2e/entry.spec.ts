@@ -32,7 +32,7 @@ const mockAI = async (page: Page, reply: () => string = () => JSON.stringify(RES
 const ask = async (page: Page) => {
   await page.getByText('スカウトの返信を増やしたい').click();
   await page.getByLabel('今の状況').fill('週に30通送って返信は1通');
-  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await page.getByRole('button', { name: '今週やることを出す' }).click();
   await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeVisible();
 };
 
@@ -54,7 +54,7 @@ test('見本は1回の操作で開き、AIを呼ばない', async ({ page }) => 
 test('課題と状況が無いと送信しない', async ({ page }) => {
   const sent = await mockAI(page);
   await page.goto('/');
-  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await page.getByRole('button', { name: '今週やることを出す' }).click();
   await expect(page.getByText('課題を1つ選んでください')).toBeVisible();
   await expect(page.getByText('今の状況を一言書いてください')).toBeVisible();
   expect(sent).toHaveLength(0);
@@ -108,7 +108,7 @@ test('AIの応答が失敗したら、結果の代わりに理由を出す', asy
   await page.goto('/?industry=hr');
   await page.getByText('内定辞退を減らしたい').click();
   await page.getByLabel('今の状況').fill('他社に決まる');
-  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await page.getByRole('button', { name: '今週やることを出す' }).click();
   await expect(page.getByText(/結果を出せませんでした/)).toBeVisible({ timeout: 15000 });
   await expect(page.getByLabel('今の状況')).toHaveValue('他社に決まる');
   await expect(page.getByRole('heading', { name: 'まず今週やること' })).toHaveCount(0);
@@ -168,7 +168,7 @@ test('初めて開くと営業で始まり、業種を選ぶと課題と専門�
 
   await page.getByText('提案から受注につなげたい').click();
   await page.getByLabel('今の状況').fill('価格を伝えた後に止まる');
-  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await page.getByRole('button', { name: '今週やることを出す' }).click();
   await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeVisible();
   expect(sent[0]).toContain('自社の営業担当者');
   expect(sent[0]).not.toContain('人材紹介');
@@ -178,7 +178,7 @@ test('初めて開くと営業で始まり、業種を選ぶと課題と専門�
   await expect(page.getByRole('heading', { name: 'まず今週やること' })).toHaveCount(0);
   await expect(page.getByLabel('今の状況')).toHaveValue('価格を伝えた後に止まる');
   await page.getByText('内定辞退を減らしたい').click();
-  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await page.getByRole('button', { name: '今週やることを出す' }).click();
   await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeVisible();
   expect(sent[1]).toContain('人材紹介会社のエージェント');
 
@@ -196,7 +196,7 @@ test('その他の業種では、書いた業種名を渡す', async ({ page }) 
   await page.getByLabel('業種の名前').fill('建設');
   await page.getByText('申し込みページの反応を上げたい').click();
   await page.getByLabel('今の状況').fill('途中で離れる');
-  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await page.getByRole('button', { name: '今週やることを出す' }).click();
   await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeVisible();
   expect(sent[0]).toContain('建設業界のマーケティング担当者');
 });
