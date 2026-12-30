@@ -366,7 +366,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Privacy note */}
         <div className={`pt-2 border-t ${T.div}`}>
           <p className={`text-[10px] ${T.t3} leading-relaxed`}>
-            すべてのデータはお使いのブラウザ内（localStorage）にのみ保存されます。外部サーバーやデータベースへの送信はありません。ただし、AI分析の実行時には入力内容がAPIプロバイダーに送信されます。
+            すべてのデータはお使いのブラウザ内（localStorage）にのみ保存されます。外部サーバーやデータベースへの送信はありません。利用回数だけを計測していますが、入力や結果の内容は含みません。ただし、AI分析の実行時には入力内容がAPIプロバイダーに送信されます。
           </p>
         </div>
 

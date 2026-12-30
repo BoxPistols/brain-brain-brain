@@ -22,6 +22,7 @@ import { T } from '../../constants/theme';
 import { ResultCard } from '../results/ResultCard';
 import { RichText } from '../results/RichText';
 import { downloadDeepDivePdf } from '../../utils/report';
+import { countStep } from '../../utils/usage';
 
 type DlFormat = 'md' | 'txt' | 'csv' | 'pdf' | 'pdfDl' | 'pptx' | 'pptxHc';
 
@@ -96,6 +97,7 @@ const DeepDiveCard: React.FC<{ question: string; answer: string }> = ({ question
     try {
       setIsCopying(true);
       await navigator.clipboard.writeText(answer);
+      countStep('export');
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch (err) {
@@ -110,6 +112,7 @@ const DeepDiveCard: React.FC<{ question: string; answer: string }> = ({ question
     try {
       setIsSavingPdf(true);
       await downloadDeepDivePdf(question, answer);
+      countStep('export');
     } catch (err) {
       console.error('Failed to save PDF:', err);
     } finally {
