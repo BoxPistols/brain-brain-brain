@@ -207,3 +207,13 @@ test('以前の「紹介エージェント」の設定は、営業と人材紹�
   await expect(page.getByRole('button', { name: '営業' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('radio', { name: '人材紹介' })).toBeChecked();
 });
+
+test('見本の結果をPowerPointで保存できる', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '結果の見本を見る' }).click();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'PowerPointで保存' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/\.pptx$/);
+});

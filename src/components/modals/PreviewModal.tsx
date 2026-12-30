@@ -224,10 +224,6 @@ export const PreviewModal: React.FC<PreviewProps> = ({ md, pn, onClose, onDownlo
                     <Presentation className="w-3.5 h-3.5 text-orange-500" />
                     PowerPoint
                   </button>
-                  <button onClick={() => onDownload('pptxHc')} className={btnCls}>
-                    <Presentation className="w-3.5 h-3.5 text-amber-500" />
-                    コンサル版
-                  </button>
                 </>
               )}
               <div className={`w-px h-4 mx-1 ${T.div}`}></div>

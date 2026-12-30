@@ -42,28 +42,39 @@ AI 分析結果を複数のファイル形式でダウンロードする。
 
 ### PowerPoint (.pptx)
 
-- `downloadPptx()` で生成
-- pptxgenjs によるクライアントサイド生成
+営業とマーケターが社内で共有し、直して使う資料。画面では一番押しやすいボタンに置く。1種類だけにする。
+
+- `downloadDeck()` で生成（pptxgenjs、16:9）。文の整理は `deckText.ts`
 - スライド構成:
-  1. タイトル（プロジェクト名 + メタ情報）
-  2. 目標 & 課題
-  3. AI 状況分析
-  4. 戦略アイデア一覧テーブル
-  5. 各アイデア詳細（N枚）
-- 16:9 レイアウト
+  1. 表紙（目次を兼ねる）
+  2. 要約（今の状況 → 見立て → 今週やること、案の一覧）
+  3. どの案から始めるか（工数 × インパクトの図）
+  4. 案ごとに1枚（やること / 例 / 注意点 / 目盛り）。作った文があれば続けて入れる
+  5. 担当と期限の表（空欄は配った先で埋める）
+  6. 入力した数字、競合、詳しく聞いたこと、見直した内容（あるときだけ）
+- 見た目:
+  - 1つの面に1つの話。面ごとにアイコンと見出しを付ける
+  - 色は意味で決める: 藍 = やること、緑 = 例、茶 = 注意点。ほかは無彩色
+  - 文字は12pt以上。入らない文は文の切れ目で止め、全文をノートに入れる
+  - 見立ては要約に短く入れ、全文だけのスライドは作らない
+- 直しやすさ:
+  - 図、表、文字は画像にせず、PowerPointの部品で作る（アイコンだけPNG）
+  - 色とフォントはテーマに入れる。「デザイン > バリエーション」で会社の配色とフォントに一度で変えられる
 
 ## 制約
 
 - クライアントサイド完結（サーバーサイド処理なし）
 - PDF: html2pdf.js の制限で複雑なテーブルレイアウトが崩れる場合がある
-- PPTX: テキスト長 600/800 文字で切り捨て（スライド溢れ防止）
 - 日本語フォント: システムフォントに依存（-apple-system, Hiragino Sans）
 
 ## 実装ファイル
 
 | ファイル | 関数 |
 |---------|------|
-| `src/utils/report.ts` | `buildReportMd()`, `mdToTxt()`, `buildReportCsv()`, `downloadPdf()`, `downloadPptx()`, `printReport()`, `dlFile()` |
+| `src/utils/report.ts` | `buildReportMd()`, `mdToTxt()`, `buildReportCsv()`, `downloadPdf()`, `printReport()`, `dlFile()` |
+| `src/utils/deck.ts` | `buildDeck()`, `downloadDeck()` |
+| `src/utils/deckText.ts` | 文の分割と、枠に入る文字サイズの計算 |
+| `src/utils/deckIcons.tsx` | アイコンのPNG化 |
 | `src/types/html2pdf.d.ts` | html2pdf.js 型定義 |
 | `src/components/modals/PreviewModal.tsx` | エクスポートプレビュー UI |
 
