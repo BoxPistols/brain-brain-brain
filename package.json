@@ -31,6 +31,7 @@
   "dependencies": {
     "@remotion/cli": "^4.0.427",
     "@remotion/player": "4.0.427",
+    "@vercel/analytics": "^2.0.1",
     "html2pdf.js": "^0.14.0",
     "intro.js": "^8.3.2",
     "intro.js-react": "^1.0.0",
