@@ -37,9 +37,8 @@ import {
   printReport,
   dlFile,
   downloadPdf,
-  downloadPptx,
-  downloadPptxHighClass,
 } from './utils/report';
+import { downloadDeck } from './utils/deck';
 import { closeSample, countStep } from './utils/usage';
 import { logToContinue, patchIdea, reviewFromProgress } from './utils/consult';
 import { findTask, isEntryMode } from './constants/entryTasks';
@@ -187,6 +186,21 @@ export default function App() {
     closeSample();
     window.scrollTo({ top: 0 });
   };
+  const saveDeck = async () => {
+    if (!results) return;
+    try {
+      await downloadDeck({
+        name: usedName,
+        form: effForm,
+        results,
+        sample: isSeedData ? (isEntry ? '見本。会社も状況も架空です' : '見本') : undefined,
+      });
+    } catch (e) {
+      console.error('PowerPointの作成に失敗しました', e);
+      alert('PowerPointを作れませんでした。もう一度押すか、ほかの形式で保存してください。');
+    }
+  };
+
   const handleStartNew = () => {
     resetForm(!isSeedData);
     closeResults();
@@ -760,10 +774,7 @@ export default function App() {
                           downloadPdf(report, `${usedName}_${ts}`);
                           break;
                         case 'pptx':
-                          downloadPptx(usedName, effForm, results, modelLabel, dep);
-                          break;
-                        case 'pptxHc':
-                          downloadPptxHighClass(usedName, effForm, results, modelLabel, dep);
+                          saveDeck();
                           break;
                         case 'pdf':
                           printReport(mdToTxt(report), usedName);
@@ -841,10 +852,7 @@ export default function App() {
                       downloadPdf(report, `${usedName}_${ts}`);
                       break;
                     case 'pptx':
-                      downloadPptx(usedName, effForm, results, modelLabel, dep);
-                      break;
-                    case 'pptxHc':
-                      downloadPptxHighClass(usedName, effForm, results, modelLabel, dep);
+                      saveDeck();
                       break;
                   }
                 }

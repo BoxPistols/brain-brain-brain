@@ -28,7 +28,7 @@ import { RichText } from '../results/RichText';
 import { downloadDeepDivePdf } from '../../utils/report';
 import { countStep } from '../../utils/usage';
 
-type DlFormat = 'md' | 'txt' | 'csv' | 'pdf' | 'pdfDl' | 'pptx' | 'pptxHc';
+type DlFormat = 'md' | 'txt' | 'csv' | 'pdf' | 'pdfDl' | 'pptx';
 
 const RESULTS_TITLE: Record<string, string> = {
   strategy: 'AI 戦略分析',
@@ -305,6 +305,11 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
 
   const dlOptions: { fmt: DlFormat; label: string; icon: React.ReactNode }[] = [
     {
+      fmt: 'pptx',
+      label: 'PowerPoint (.pptx)',
+      icon: <Presentation className="w-3.5 h-3.5 text-orange-500" />,
+    },
+    {
       fmt: 'md',
       label: 'Markdown (.md)',
       icon: <FileText className="w-3.5 h-3.5 text-brand dark:text-brand-light" />,
@@ -320,16 +325,6 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
       icon: <FileSpreadsheet className="w-3.5 h-3.5 text-green-500" />,
     },
     { fmt: 'pdfDl', label: 'PDF (.pdf)', icon: <Download className="w-3.5 h-3.5 text-rose-500" /> },
-    {
-      fmt: 'pptx',
-      label: 'PowerPoint (.pptx)',
-      icon: <Presentation className="w-3.5 h-3.5 text-orange-500" />,
-    },
-    {
-      fmt: 'pptxHc',
-      label: 'PowerPoint コンサル版 (.pptx)',
-      icon: <Presentation className="w-3.5 h-3.5 text-amber-500" />,
-    },
     {
       fmt: 'pdf',
       label: '印刷プレビュー',
@@ -600,9 +595,15 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
           )}
           <button
             onClick={() => setShowDlMenu((s) => !s)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${T.btnAccent}`}
+            className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg text-xs font-medium cursor-pointer ${T.btnGhost}`}
           >
-            <Download className="w-3.5 h-3.5" /> 結果をダウンロード
+            <Download className="w-3.5 h-3.5" /> ほかの形式
+          </button>
+          <button
+            onClick={() => onDownload?.('pptx')}
+            className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg text-xs font-medium cursor-pointer ${T.btnAccent}`}
+          >
+            <Presentation className="w-3.5 h-3.5" /> PowerPointで保存
           </button>
         </div>
       )}
