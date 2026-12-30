@@ -1,10 +1,10 @@
 {
   "name": "BrainBrainBrain",
   "short_name": "B³",
-  "description": "チームの課題を構造化し、戦略アイデアを生み出すブレインストーミングツール",
+  "description": "営業とマーケターの課題から、今週やることと文案を出すAIツール",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
+  "background_color": "#242424",
   "theme_color": "#4F46E5",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

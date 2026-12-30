@@ -11,6 +11,7 @@ import { usePanelResize } from './hooks/usePanelResize';
 // Components
 import { HeaderBar } from './components/layout/HeaderBar';
 import { ResultsPane } from './components/layout/ResultsPane';
+import { AppFooter } from './components/layout/AppFooter';
 import { ContinueCard } from './components/layout/ContinueCard';
 import { EntrySwitcher } from './components/form/EntrySwitcher';
 import { EntryForm } from './components/form/EntryForm';
@@ -774,6 +775,7 @@ export default function App() {
             />
           </div>
         </div>
+        <AppFooter />
       </div>
 
       {/* Welcome Video & Tour & Modals */}

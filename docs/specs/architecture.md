@@ -31,6 +31,7 @@ App.tsx
 │   ├── ModeSwitcher   — 3モード切替（戦略/プレイヤー/デザイナー）
 │   ├── PurposeCards   — モード別クラスターカード選択
 │   └── IssueRow       — 動的な課題行（テキスト + 詳細 + サブ課題）
+├── AppFooter          — 作者・GitHub・Sumiへのリンク
 ├── ResultsPane        — AI分析結果表示（モード別タイトル）
 │   ├── FirstStepCard  — まず今週やること
 │   ├── AnalysisBlock  — 状況分析 + 最重要イシュー
