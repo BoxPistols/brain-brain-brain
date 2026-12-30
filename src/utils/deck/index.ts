@@ -390,6 +390,25 @@ export const buildDeck = async (input: DeckInput, icons: IconSet): Promise<Array
         ),
       ),
   );
+  // 同じ画像は1つにまとめる。アイコンをページごとに持つと、その分だけ容量が増える
+  const seen = new Map<string, string>();
+  const same = new Map<string, string>();
+  for (const f of Object.keys(zip.files).filter((n) => /^ppt\/media\/.+\./.test(n))) {
+    const data = await zip.file(f)!.async('base64');
+    const first = seen.get(data);
+    if (first) {
+      same.set(f.replace('ppt/media/', ''), first);
+      zip.remove(f);
+    } else seen.set(data, f.replace('ppt/media/', ''));
+  }
+  for (const f of Object.keys(zip.files).filter((n) => /^ppt\/.+\.rels$/.test(n)))
+    zip.file(
+      f,
+      (await zip.file(f)!.async('string')).replace(
+        /(\/media\/)([^"]+)/g,
+        (_, dir: string, name: string) => dir + (same.get(name) ?? name),
+      ),
+    );
   // フォルダだけの項目があると、クラウド上で開けないことがある
   for (const [f, entry] of Object.entries(zip.files)) if (entry.dir) delete zip.files[f];
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });

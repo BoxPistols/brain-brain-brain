@@ -29,7 +29,7 @@ export const LEVEL: Record<string, number> = { Low: 1, Medium: 2, High: 3 };
 
 export type Box = [x: number, y: number, w: number, h: number];
 export type Slide = ReturnType<PptxGenJS['addSlide']>;
-export type Frame = 'COVER' | 'ACTION' | 'IDEA' | 'CONTENT' | 'DRAFT';
+export type Frame = 'COVER' | 'ACTION' | 'IDEA' | 'CONTENT' | 'DRAFT' | 'SPLIT';
 
 export interface DeckContent {
   name: string;
@@ -75,16 +75,19 @@ export interface Design {
     | 'accent5'
     | 'accent6',
     string
-  >;
+  > &
+    Partial<Record<'hlink' | 'folHlink', string>>;
   headFont: string;
   bodyFont: string;
   /** 主役の色の上に置く文字の色 */
   onMain: string;
   /** 白い面で主役として見せる文字の色 */
   mainText: string;
-  radius: number;
   numberShape: 'rect' | 'ellipse';
-  frames: Record<Frame, FrameSpec>;
+  /** 絵のアイコンの代わりに円を置く */
+  plainIcons?: boolean;
+  /** SPLIT は、左右を面で分けるデザインだけが持つ */
+  frames: Record<Exclude<Frame, 'SPLIT'>, FrameSpec> & { SPLIT?: FrameSpec };
   cover: (k: Kit, c: DeckContent) => void;
   action: (k: Kit, c: DeckContent) => void;
   situation: (k: Kit, c: DeckContent) => void;
@@ -187,7 +190,7 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
 
   const slide = (frame: Frame, title: string, notes?: string): Slide => {
     const s = pptx.addSlide({ masterName: frame });
-    const { box, size } = design.frames[frame].title;
+    const { box, size } = design.frames[frame]!.title;
     const [, , w, h] = box;
     const f = fit(title, w, h, size, 16, 1.25);
     const pt = noOrphan(f.text, w, f.pt);
@@ -205,14 +208,17 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
     o: {
       kind?: Parameters<Slide['addShape']>[0];
       tint?: number;
+      rotate?: number;
+      flipV?: boolean;
     } = {},
   ) =>
-    s.addShape(o.kind ?? (design.radius ? 'roundRect' : 'rect'), {
+    s.addShape(o.kind ?? 'rect', {
       x,
       y,
       w,
       h,
-      ...(!o.kind && design.radius ? { rectRadius: design.radius } : {}),
+      ...(o.rotate ? { rotate: o.rotate } : {}),
+      ...(o.flipV ? { flipV: true } : {}),
       fill: { color, transparency: o.tint ?? 0 },
     });
 
@@ -241,52 +247,58 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
   };
 
   const icon = (s: Slide, n: DeckIcon, x: number, y: number, d: number, tone: 'light' | 'dark') =>
-    s.addImage({ data: icons[tone][n], x, y, w: d, h: d });
+    design.plainIcons
+      ? shape(s, [x, y, d, d], POINT, { kind: 'ellipse' })
+      : s.addImage({ data: icons[tone][n], x, y, w: d, h: d });
 
-  /** 4分の1の円。角 corner を中心にして升目いっぱいに描く */
-  const quarter = (
+  /** 扇形。角度は右を0として時計回り。180度なら半円になる */
+  const sector = (
     s: Slide,
-    [x, y, d]: [number, number, number],
+    [cx, cy]: [number, number],
+    r: number,
+    from: number,
+    to: number,
     color: string,
-    corner: 'tl' | 'tr' | 'bl' | 'br',
   ) => {
-    const c = d * 0.4477;
-    const at = (px: number, py: number) => ({
-      x: corner[1] === 'l' ? px : d - px,
-      y: corner[0] === 't' ? py : d - py,
-    });
-    const curve = (a: [number, number], b: [number, number], e: [number, number]) => {
-      const [p1, p2, p3] = [at(...a), at(...b), at(...e)];
-      return { ...p3, curve: { type: 'cubic' as const, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y } };
+    const at = (deg: number, k = 0): [number, number] => {
+      const a = (deg * Math.PI) / 180;
+      return [cx + r * (Math.cos(a) - k * Math.sin(a)), cy + r * (Math.sin(a) + k * Math.cos(a))];
     };
+    // 90度の倍数で区切ると、外枠がそのまま図形の大きさになる
+    const cuts = [from];
+    for (let a = (Math.floor(from / 90) + 1) * 90; a < to; a += 90) cuts.push(a);
+    cuts.push(to);
+    const edge: [number, number][] = [[cx, cy], ...cuts.map((a) => at(a))];
+    const x = Math.min(...edge.map((p) => p[0]));
+    const y = Math.min(...edge.map((p) => p[1]));
+    const p = ([px, py]: [number, number]) => ({ x: px - x, y: py - y });
     // 型定義に custGeom が無いので、型だけ合わせる
     s.addShape('custGeom' as Parameters<Slide['addShape']>[0], {
       x,
       y,
-      w: d,
-      h: d,
+      w: Math.max(...edge.map((e) => e[0])) - x,
+      h: Math.max(...edge.map((e) => e[1])) - y,
       fill: { color },
       points: [
-        { ...at(0, 0), moveTo: true },
-        at(d, 0),
-        curve([d, d - c], [d - c, d], [0, d]),
+        { ...p([cx, cy]), moveTo: true },
+        p(at(from)),
+        ...cuts.slice(1).map((b, i) => {
+          const a = cuts[i];
+          const c = (4 / 3) * Math.tan(((b - a) * Math.PI) / 720);
+          const [p1, p2] = [p(at(a, c)), p(at(b, -c))];
+          return {
+            ...p(at(b)),
+            curve: { type: 'cubic' as const, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y },
+          };
+        }),
         { close: true },
       ],
     });
   };
 
-  /** 話し言葉を入れる吹き出し。右下に小さな三角を付ける */
-  const bubble = (s: Slide, [x, y, w, h]: Box, color: string) => {
-    s.addShape('rtTriangle', {
-      x: x + 0.7,
-      y: y + h - 0.02,
-      w: 0.5,
-      h: 0.42,
-      flipV: true,
-      fill: { color },
-    });
-    shape(s, [x, y, w, h], color);
-  };
+  /** 横の細い罫線 */
+  const rule = (s: Slide, x: number, y: number, w: number, color = RULE) =>
+    s.addShape('line', { x, y, w, h: 0, line: { color, width: color === RULE ? 0.75 : 1.25 } });
 
   /** 案の番号 */
   const number = (
@@ -341,7 +353,7 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
     });
   };
 
-  return { pptx, design, slide, shape, quarter, bubble, text, icon, number, block };
+  return { pptx, design, slide, shape, sector, rule, text, icon, number, block };
 };
 
 export type Kit = ReturnType<typeof createKit>;

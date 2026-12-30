@@ -11,7 +11,8 @@ import { mdToHtml } from '../utils/report';
 
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const icons = new Proxy({}, { get: () => new Proxy({}, { get: () => PNG }) }) as IconSet;
+const set = new Proxy({}, { get: () => PNG }) as IconSet['light'];
+const icons: IconSet = { light: set, dark: set };
 
 const form = {
   projectName: '',
@@ -118,7 +119,7 @@ describe('PowerPoint', () => {
     it('色の面と文字の明るさの差が足りる', () => {
       const { colors, onMain } = DESIGNS[id];
       const hex = (name: string) =>
-        colors[({ tx1: 'dk1', bg1: 'lt1' }[name] ?? name) as keyof typeof colors];
+        colors[({ tx1: 'dk1', bg1: 'lt1' }[name] ?? name) as 'dk1' | 'lt1' | 'accent1'];
       const light = (c: string) => {
         const [r, g, b] = [0, 2, 4]
           .map((i) => parseInt(c.slice(i, i + 2), 16) / 255)
@@ -155,4 +156,9 @@ describe('PDFと印刷', () => {
       ].join('\n'),
     );
   });
+});
+
+it('提案書は、テーマの色に色味を入れない', () => {
+  for (const c of Object.values(DESIGNS.proposal.colors) as string[])
+    expect(new Set(c.match(/../g)).size).toBe(1);
 });
