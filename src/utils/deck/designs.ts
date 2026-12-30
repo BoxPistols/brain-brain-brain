@@ -255,7 +255,7 @@ const stage: Design = {
 };
 
 /**
- * 共有。バウハウス。白い紙に、墨と赤と灰だけ。
+ * 共有。バウハウス。白い紙に、墨と深緑と灰だけ。
  * 1ページに大きな図形を1つ置き、45度の軸か、紙の端に合わせる。
  * 軸をまたぐ所で色を入れ替える。飾りの小さな図形は足さない
  */
@@ -265,8 +265,8 @@ const share: Design = {
     lt1: 'FFFFFF',
     dk2: '5A544B',
     lt2: 'F1EFEA',
-    accent1: 'A33B29',
-    accent2: 'A33B29',
+    accent1: '2F5A4C',
+    accent2: '2F5A4C',
     accent3: '1E1B18',
     accent4: 'BDB6A9',
     accent5: 'CFC8BB',
@@ -349,7 +349,7 @@ const share: Design = {
   situation: (k, c) => {
     const s = k.slide('SPLIT', '今の状況と、見立て', c.notes);
     const x = W / 2;
-    // 境目に半円を置く。左は赤、右は白
+    // 境目に半円を置く。左は深緑、右は白
     k.sector(s, [x, 0], 1.5, 90, 180, MAIN);
     k.sector(s, [x, 0], 1.5, 0, 90, PAPER);
     k.text(s, '今の状況', [M, TOP + 0.2, 4, 0.5], { max: 22, bold: true });
