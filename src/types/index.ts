@@ -1,5 +1,6 @@
 /** 課題を選んで始める入口 */
-export type EntryMode = 'agent' | 'marketer';
+export type EntryMode = 'sales' | 'marketer';
+export type Industry = 'none' | 'hr' | 'it' | 'other';
 /** 「その他の用途」の中のモード */
 export type ExpertMode = 'strategy' | 'player' | 'designer';
 export type BrainstormMode = EntryMode | ExpertMode;
@@ -59,9 +60,13 @@ export interface BrainstormForm {
   serviceUrl: string;
   competitors: CompetitorEntry[];
   kpis: KpiEntry[];
-  /** 入口が agent / marketer のときに選んだ課題 */
+  /** 入口が sales / marketer のときに選んだ業種 */
+  industry?: Industry;
+  /** 業種が other のときに書いた名前 */
+  industryName?: string;
+  /** 入口が sales / marketer のときに選んだ課題 */
   taskId?: string;
-  /** 入口が agent / marketer のときに書いた今の状況 */
+  /** 入口が sales / marketer のときに書いた今の状況 */
   situation?: string;
 }
 

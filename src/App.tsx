@@ -52,7 +52,7 @@ import {
   fetchLMStudioModels,
 } from './constants/models';
 import { FREE_DEPTH, PRO_DEPTH } from './constants/prompts';
-import type { BrainstormMode, Idea, LLMProvider, LogEntry } from './types';
+import type { BrainstormMode, Idea, Industry, LLMProvider, LogEntry } from './types';
 
 export default function App() {
   // Global hooks
@@ -85,6 +85,7 @@ export default function App() {
     setDep,
     mode,
     setMode,
+    setIndustry,
     modeSessionTypes,
     usedName,
     setUsedName,
@@ -193,6 +194,11 @@ export default function App() {
     if (isEntryMode(next) !== isEntry || isEntryMode(next)) closeResults();
     if (isSeedData && isEntry) resetForm(false);
     setMode(next);
+  };
+  const handleIndustryChange = (next: Industry) => {
+    closeResults();
+    if (isSeedData) resetForm(false);
+    setIndustry(next);
   };
   const handlePatchIdea = (block: number, index: number, patch: Partial<Idea>) =>
     setResults((p) => (p ? patchIdea(p, block, index, patch) : p));
@@ -507,6 +513,7 @@ export default function App() {
                   mode={mode}
                   form={form}
                   setForm={setForm}
+                  onIndustryChange={handleIndustryChange}
                   dep={dep}
                   setDep={setDep}
                   proMode={proMode}
@@ -645,7 +652,7 @@ export default function App() {
                         <>
                           <Sparkles className="w-4 h-4" />
                           {isEntry
-                            ? '打ち手を出す'
+                            ? '今週やることを出す'
                             : mode === 'player'
                               ? '実行プラン生成'
                               : mode === 'designer'

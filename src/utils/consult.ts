@@ -1,4 +1,5 @@
 /** 相談（入力 → 結果 → 実行 → 見直し）を組み立てる純粋関数 */
+import { WRITING_RULES } from '../constants/writingRules';
 import type {
   AIResults,
   BrainstormForm,
@@ -6,11 +7,19 @@ import type {
   DraftKind,
   FirstStep,
   Idea,
+  Industry,
   Issue,
   LogEntry,
   ProgressStatus,
 } from '../types';
-import { ENTRY_SERVICE, ENTRY_TASKS, findTask, isEntryMode } from '../constants/entryTasks';
+import {
+  defaultService,
+  findTask,
+  industryName,
+  isDefaultGoal,
+  isEntryMode,
+  tasksFor,
+} from '../constants/entryTasks';
 
 const SCORE = { High: 3, Medium: 2, Low: 1 } as const;
 
@@ -22,11 +31,14 @@ export const STATUS_LABEL: Record<ProgressStatus, string> = {
 
 /** 課題と今の状況だけの入力を、従来の BrainstormForm に変える。空欄には初期値を入れる */
 export function toEntryForm(mode: BrainstormMode, form: BrainstormForm): BrainstormForm {
+  if (!isEntryMode(mode)) {
+    return form.industry ? { ...form, industry: undefined, industryName: undefined } : form;
+  }
   const task = findTask(mode, form.taskId);
-  if (!isEntryMode(mode) || !task) return form;
+  if (!task) return form;
   return {
     ...form,
-    productService: form.productService.trim() || ENTRY_SERVICE[mode],
+    productService: form.productService.trim() || defaultService(mode, form),
     teamGoals: form.teamGoals.trim() || task.goal,
     sessionType: task.sessionType,
     issues: [{ text: task.label, detail: (form.situation ?? '').trim(), sub: [] }],
@@ -35,10 +47,59 @@ export function toEntryForm(mode: BrainstormMode, form: BrainstormForm): Brainst
 
 /** 課題を選び直す。前の課題の目標が残っていれば消し、本人が書いた目標は残す */
 export function selectTask(form: BrainstormForm, taskId: string): BrainstormForm {
-  const isDefaultGoal = Object.values(ENTRY_TASKS)
-    .flat()
-    .some((t) => t.goal === form.teamGoals.trim());
-  return { ...form, taskId, teamGoals: isDefaultGoal ? '' : form.teamGoals };
+  return { ...form, taskId, teamGoals: isDefaultGoal(form.teamGoals) ? '' : form.teamGoals };
+}
+
+/** 業種を変える。変えた先に同じ課題が無ければ、課題の選択を外す */
+export function selectIndustry(
+  mode: BrainstormMode,
+  form: BrainstormForm,
+  industry: Industry,
+): BrainstormForm {
+  const next = { ...form, industry };
+  const keep = isEntryMode(mode) && tasksFor(mode, industry).some((t) => t.id === form.taskId);
+  if (keep) return next;
+  return {
+    ...next,
+    taskId: undefined,
+    teamGoals: isDefaultGoal(form.teamGoals) ? '' : form.teamGoals,
+  };
+}
+
+const MODES: BrainstormMode[] = ['sales', 'marketer', 'strategy', 'player', 'designer'];
+const INDUSTRIES: Industry[] = ['none', 'hr', 'it', 'other'];
+const pick = <V extends string>(list: V[], value: string | null | undefined): V | undefined =>
+  list.find((v) => v === value);
+
+/** 最初に開くモードと業種。URLの指定、前回の選択、初期値の順に決める */
+export function startingEntry(
+  search: string,
+  savedMode: string | null,
+  savedIndustry: string | null,
+): { mode: BrainstormMode; industry: Industry } {
+  const params = new URLSearchParams(search);
+  const entry = params.get('entry');
+  const urlMode = isEntryMode(entry ?? undefined) ? (entry as BrainstormMode) : undefined;
+  const urlIndustry = pick(['hr', 'it'] as Industry[], params.get('industry'));
+
+  const wasAgent = savedMode === 'agent';
+  const saved = wasAgent ? 'sales' : pick(MODES, savedMode);
+  // 業種は入口のモードにしか無いので、業種だけの指定なら営業かマーケターで開く
+  const mode = urlMode ?? (urlIndustry && !isEntryMode(saved) ? 'sales' : (saved ?? 'sales'));
+  const industry = urlIndustry ?? pick(INDUSTRIES, savedIndustry) ?? (wasAgent ? 'hr' : 'none');
+  return { mode, industry };
+}
+
+/** 履歴のモードと入力を、今の形に直す */
+export function readLog(log: LogEntry): { mode: BrainstormMode; form: BrainstormForm } {
+  const savedMode: string | undefined = log.mode;
+  const mode = savedMode === 'agent' ? 'sales' : (pick(MODES, savedMode) ?? 'strategy');
+  if (!isEntryMode(mode)) return { mode, form: log.form };
+  // 業種の無い履歴は、課題が人材紹介向けだけだった頃のもの
+  const form: BrainstormForm = { ...log.form, industry: log.form.industry ?? 'hr' };
+  // 自動で入れた名前は空欄に戻し、業種を変えたときに残らないようにする
+  const isDefault = form.productService === defaultService(mode, form);
+  return { mode, form: isDefault ? { ...form, productService: '' } : form };
 }
 
 export function issuesToText(issues: Issue[]): string {
@@ -136,7 +197,7 @@ export function logToContinue(logs: LogEntry[]): LogEntry | null {
 
 const DRAFT_RULES: Record<DraftKind, string> = {
   message:
-    'そのまま使える文章を1つ書く。宛名や会社名など分からない所は［候補者名］［会社名］のように角かっこで示す。300字程度',
+    'そのまま使える文章を1つ書く。宛名や会社名など分からない所は［相手の名前］［会社名］のように角かっこで示す。300字程度',
   share:
     '社内のチャットに貼る文章を1つ書く。何をするか、理由、期限、頼みたいことの順にする。250字程度',
   metrics:
@@ -150,7 +211,7 @@ export function draftPrompt(
   form: BrainstormForm | null,
 ): string {
   const context = form
-    ? `対象: ${form.productService}\n目標: ${form.teamGoals}\n状況: ${issuesToText(form.issues)}\n`
+    ? `${industryName(form) ? `業種: ${industryName(form)}\n` : ''}対象: ${form.productService}\n目標: ${form.teamGoals}\n状況: ${issuesToText(form.issues)}\n`
     : '';
   return `${context}
 【実行する案】
@@ -160,5 +221,7 @@ ${idea.description}
 【依頼】「${label}」を作ってください。
 - ${DRAFT_RULES[kind]}
 - 入力に無い実績や数字を事実として書かない。必要なら「（仮の値）」と付ける
-- 前置きや解説は書かず、本文だけを返す`;
+- 前置きや解説は書かず、本文だけを返す
+
+${WRITING_RULES}`;
 }

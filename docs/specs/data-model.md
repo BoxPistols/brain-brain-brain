@@ -11,8 +11,10 @@
 | `strategy` | 戦略モード | 経営・マーケ・営業 |
 | `player` | プレイヤーモード | エンジニア・テックリード |
 | `designer` | デザイナーモード | デザイナー・UXリサーチャー |
-| `agent` | 紹介エージェント | 人材紹介のCA・RA（初めて使う人の初期値） |
-| `marketer` | マーケター | 集客・求人ページの担当者 |
+| `sales` | 営業 | 営業担当者。人材紹介のCA・RAを含む（初めて使う人の初期値） |
+| `marketer` | マーケター | 集客・ページの担当者 |
+
+以前の `agent`（紹介エージェント）は、読み込むときに `sales` + 業種 `hr` に直す。
 
 ## SessionType
 
@@ -71,8 +73,10 @@
 | `sessionType` | `SessionType` | Yes | セッション種別 |
 | `customSession` | `string` | - | `sessionType='other'` の場合のカスタム名 |
 | `issues` | `Issue[]` | Yes | 課題リスト（最低1件） |
-| `taskId` | `string` | - | `agent` / `marketer` で選んだ課題 |
-| `situation` | `string` | - | `agent` / `marketer` で書いた今の状況 |
+| `taskId` | `string` | - | `sales` / `marketer` で選んだ課題 |
+| `industry` | `'none' \| 'hr' \| 'it' \| 'other'` | - | `sales` / `marketer` で選んだ業種 |
+| `industryName` | `string` | - | `industry='other'` のときに書いた業種名 |
+| `situation` | `string` | - | `sales` / `marketer` で書いた今の状況 |
 
 ## Issue
 
@@ -129,7 +133,7 @@ AI 分析結果の全体構造。
 | `orgAcceptance` | `number` | 組織受容性 | 0-100 |
 
 制約: 各値は `clamp(0, 100)` で正規化。4つの数字がそろわないときは表示しない（仮の点数で埋めない）。
-`agent` / `marketer` では求めない。
+`sales` / `marketer` では求めない。
 
 ## DeepDiveEntry
 

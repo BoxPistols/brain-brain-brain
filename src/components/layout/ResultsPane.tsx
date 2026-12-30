@@ -34,8 +34,8 @@ const RESULTS_TITLE: Record<string, string> = {
   strategy: 'AI 戦略分析',
   player: 'AI 実行プラン',
   designer: 'AI デザイン施策',
-  agent: '打ち手',
-  marketer: '打ち手',
+  sales: '結果',
+  marketer: '結果',
 };
 
 /** 案ごとの操作。block 0 は最初の結果、1以降は見直した結果 */
