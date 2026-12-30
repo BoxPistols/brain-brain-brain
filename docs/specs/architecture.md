@@ -2,8 +2,8 @@
 
 ## 概要
 
-AI Strategic Brainstorm は、IT人材紹介エージェント企業（営業・マーケ・経営企画）向けの
-戦略ブレインストーミング SPA。ユーザーが課題・目標を入力すると、AI が状況分析と戦略アイデアを生成する。
+BrainBrainBrain は、営業とマーケター向けの戦略ブレインストーミング SPA。人材紹介は専用の課題と知識を持つ。
+ユーザーが課題・目標を入力すると、AI が状況分析と戦略アイデアを生成する。
 
 ## 技術スタック
 
@@ -24,9 +24,9 @@ AI Strategic Brainstorm は、IT人材紹介エージェント企業（営業・
 ```
 App.tsx
 ├── HeaderBar          — タイトル、モデル選択、テーマ切替、設定ボタン
-├── EntrySwitcher      — 入口の切替（紹介エージェント/マーケター/その他の用途）
+├── EntrySwitcher      — 入口の切替（営業/マーケター/その他の用途）
 ├── ContinueCard       — 前回の相談の続き
-├── EntryForm          — エージェント・マーケター用の入力（課題と今の状況）
+├── EntryForm          — 営業・マーケター用の入力（業種、課題、今の状況）
 ├── ProjectForm        — その他の用途の入力フォーム（セッション種別、目標、課題、深度）
 │   ├── ModeSwitcher   — 3モード切替（戦略/プレイヤー/デザイナー）
 │   ├── PurposeCards   — モード別クラスターカード選択
@@ -127,7 +127,8 @@ parseAIJson() → AIResults
 | `ai-brainstorm-endpoint` | localStorage | ローカルLLMエンドポイントURL |
 | `ai-brainstorm-local-model` | localStorage | ローカルLLMモデルID |
 | `theme` | localStorage | ダーク/ライト設定 |
-| `ai-brainstorm-mode` | localStorage | BrainstormMode（agent/marketer/strategy/player/designer） |
+| `ai-brainstorm-mode` | localStorage | BrainstormMode（sales/marketer/strategy/player/designer） |
+| `ai-brainstorm-industry` | localStorage | 選んだ業種 |
 | `ai-brainstorm-visited` | localStorage | 画面の案内を見たかどうか（自動では開かない） |
 
 ## ディレクトリ構造

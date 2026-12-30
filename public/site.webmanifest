@@ -1,7 +1,7 @@
 {
   "name": "BrainBrainBrain",
   "short_name": "B³",
-  "description": "紹介エージェントとマーケターの課題から、今週やることと文案を出すAIツール",
+  "description": "営業とマーケターの課題から、今週やることと文案を出すAIツール",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#242424",
