@@ -254,30 +254,23 @@ const stage: Design = {
   },
 };
 
-/** 案ごとの形と地の色。1ページに使う色は1色だけ */
-const TILES = [
-  { ground: EXAMPLE, kind: 'ellipse' },
-  { ground: MAIN, kind: 'rect' },
-  { ground: INK, kind: 'triangle' },
-] as const;
-
 /**
- * 共有。古い印刷物の色を使うバウハウス。方眼の区画に円・三角形・斜線を入れる。
- * 色は白と墨が中心で、れんが色・藍鼠・黄土は控えめに使う。
- * 背景は白のまま、図形にだけ印刷のかすれを薄く重ねる
+ * 共有。バウハウス。白い紙に、墨と赤と灰だけ。
+ * 1ページに大きな図形を1つ置き、45度の軸か、紙の端に合わせる。
+ * 軸をまたぐ所で色を入れ替える。飾りの小さな図形は足さない
  */
 const share: Design = {
   colors: {
-    dk1: '27231E',
+    dk1: '1E1B18',
     lt1: 'FFFFFF',
     dk2: '5A544B',
     lt2: 'F1EFEA',
-    accent1: '96392B',
-    accent2: '8A3022',
-    accent3: '34495A',
-    accent4: 'CCC7BC',
-    accent5: 'BC8E3E',
-    accent6: 'DCC79C',
+    accent1: 'A33B29',
+    accent2: 'A33B29',
+    accent3: '1E1B18',
+    accent4: 'BDB6A9',
+    accent5: 'CFC8BB',
+    accent6: 'E3DED4',
   },
   headFont: 'Meiryo',
   bodyFont: 'Meiryo',
@@ -285,25 +278,21 @@ const share: Design = {
   mainText: INK,
   numberShape: 'ellipse',
   plainIcons: true,
-  grain: true,
   frames: {
-    COVER: {
-      fields: [
-        { box: [W - 5, 0, 2.5, 2.5], color: MAIN },
-        { box: [W - 5, 2.5, 5, 5], color: INK },
-      ],
-      title: { box: [M, 0.65, 6.9, 3.9], size: 64, valign: 'top' },
-      foot: null,
-    },
+    COVER: { title: { box: [M, 0.6, 6.2, 3.6], size: 60, valign: 'top' }, foot: null },
     ACTION: {
       bg: MAIN,
       title: { box: [M, 0.6, 9, 0.8], size: 30, color: PAPER },
       foot: { name: PAPER, page: PAPER },
     },
+    SPLIT: {
+      fields: [{ box: [W / 2, 0, W / 2, H], color: INK }],
+      title: { box: [M, 0.5, 4.4, 0.9], size: 32 },
+      foot: { name: SUB, page: PAPER },
+    },
     IDEA: {
-      fields: [{ box: [0, H / 2, H / 2, H / 2], color: INK }],
-      title: { box: [4.5, 0.4, 8.23, 1.25], size: 32 },
-      foot: { name: SUB, page: SUB, x: 4.5 },
+      title: { box: [4.7, 0.45, 8.03, 1.2], size: 32, valign: 'top' },
+      foot: { name: SUB, page: SUB, x: 4.7 },
     },
     DRAFT: {
       fields: [{ box: [8.9, 0, W - 8.9, H], color: EXAMPLE }],
@@ -314,28 +303,25 @@ const share: Design = {
   },
   cover: (k, c) => {
     const s = k.slide('COVER', c.name);
-    const d = 2.5;
-    const x = W - d * 2;
-    k.quarter(s, [x, 0, d], INK, 'br');
-    k.shape(s, [x + d, 0, d, d], EXAMPLE);
-    k.quarter(s, [x + d, 0, d], PAPER, 'bl');
-    // 上の2つの4分の1円は、つながって半円になる
-    // 大きい区画。円の中心に、4分の1の円の角と斜線を通す
-    k.shape(s, [x + 0.5, d + 0.5, 4, 4], POINT, { kind: 'ellipse' });
-    k.quarter(s, [x + d, d * 2, 2], MAIN, 'tl');
+    const [x, y, r] = [10.1, H / 2, 3.2];
+    // 小さい2つの円の直径を足すと、大きい円の直径になる
+    const [big, small] = [2.1, 1.1];
+    const on = (t: number): [number, number] => [x + t * Math.SQRT1_2, y - t * Math.SQRT1_2];
+    k.sector(s, [x, y], r, 135, 315, MAIN);
+    k.sector(s, on(r - big), big, -45, 135, INK);
+    k.sector(s, on(small - r), small, 135, 315, INK);
+    k.sector(s, on(small - r), small, -45, 135, POINT);
+    const end = W - x;
     s.addShape('line', {
-      x,
-      y: d,
-      w: d * 2,
-      h: d * 2,
+      x: x - y,
+      y: y - end,
+      w: y + end,
+      h: y + end,
       flipV: true,
-      line: { color: PAPER, width: 2.5 },
+      line: { color: INK, width: 1.5 },
     });
-    k.shape(s, [x + 3.45, d + 1.05, 0.5, 0.5], INK, { kind: 'ellipse' });
-    k.wear(s, [x, 0, d * 2, H]);
-    k.shape(s, [M, 5, 1.1, 0.1], INK);
-    k.text(s, c.service, [M, 5.3, 6.9, 0.8], { max: 20, bold: true });
-    k.text(s, [c.date, c.sample].filter(Boolean).join('　'), [M, 6.65, 6.9, 0.35], {
+    k.text(s, c.service, [M, 5.75, 5.4, 0.7], { max: 20, bold: true, valign: 'bottom' });
+    k.text(s, [c.date, c.sample].filter(Boolean).join('　'), [M, 6.6, 5.4, 0.35], {
       max: 14,
       min: 12,
       color: SUB,
@@ -343,14 +329,10 @@ const share: Design = {
   },
   action: (k, c) => {
     const s = k.slide('ACTION', c.actionLabel, c.notes);
-    const d = 2.2;
-    const y = BOTTOM - d;
-    const x = W - d * 2;
-    k.shape(s, [x, y, d, d], INK);
-    k.quarter(s, [x, y, d], PAPER, 'bl');
-    k.shape(s, [x + d, y, d, d], PAPER);
-    k.quarter(s, [x + d, y, d], INK, 'tr');
-    k.wear(s, [x, y, d * 2, d]);
+    const r = 3.1;
+    // 角から45度の軸で、墨と白に分ける
+    k.sector(s, [W, H], r, 180, 225, INK);
+    k.sector(s, [W, H], r, 225, 270, PAPER);
     k.text(s, c.action, [M, 1.45, FULL, 2.85], {
       max: 42,
       min: 20,
@@ -361,77 +343,63 @@ const share: Design = {
     });
     if (c.reason) {
       k.text(s, c.reasonLabel, [M, 4.95, 1, 0.45], { max: 18, bold: true, color: PAPER });
-      k.text(s, c.reason, [1.7, 4.95, 6.7, 1.7], { max: 20, color: PAPER });
+      k.text(s, c.reason, [1.7, 4.95, 7.4, 1.7], { max: 20, color: PAPER });
     }
   },
   situation: (k, c) => {
-    const s = k.slide('CONTENT', '今の状況と、見立て', c.notes);
-    const d = (BOTTOM - TOP) / 4;
-    const x = 5.9;
-    k.text(s, '今の状況', [M, TOP + 0.4, 4, 0.5], { max: 22, bold: true });
-    k.text(s, c.situation, [M, TOP + 1.2, 4.8, 3.5], { max: 20 });
-    // 間の1列。三角は、左から右へ読む向き
-    k.shape(s, [x, TOP, d, d], INK);
-    k.quarter(s, [x, TOP, d], RULE, 'tl');
-    k.shape(s, [x, TOP + d, d, d], POINT);
-    k.shape(s, [x, TOP + d, d, d], INK, { kind: 'triangle', rotate: 90 });
-    k.shape(s, [x, TOP + d * 2, d, d], RULE);
-    k.shape(s, [x + 0.2, TOP + d * 2 + 0.2, d - 0.4, d - 0.4], INK, { kind: 'ellipse' });
-    k.shape(s, [x, TOP + d * 3, d, d], INK);
-    k.quarter(s, [x, TOP + d * 3, d], RULE, 'br');
-    k.shape(s, [x + d, TOP, W - x - d, BOTTOM - TOP], EXAMPLE);
-    k.wear(s, [x, TOP, d, BOTTOM - TOP]);
-    const tx = x + d + 0.45;
-    k.text(s, '見立て', [tx, TOP + 0.4, 4, 0.5], { max: 22, bold: true, color: PAPER });
-    k.text(s, c.view, [tx, TOP + 1.2, W - M - tx, 3.5], { max: 20, color: PAPER });
+    const s = k.slide('SPLIT', '今の状況と、見立て', c.notes);
+    const x = W / 2;
+    // 境目に半円を置く。左は赤、右は白
+    k.sector(s, [x, 0], 1.5, 90, 180, MAIN);
+    k.sector(s, [x, 0], 1.5, 0, 90, PAPER);
+    k.text(s, '今の状況', [M, TOP + 0.2, 4, 0.5], { max: 22, bold: true });
+    k.text(s, c.situation, [M, TOP + 0.95, 5.3, 3.9], { max: 22 });
+    k.text(s, '見立て', [x + 0.6, TOP + 0.2, 4, 0.5], { max: 22, bold: true, color: PAPER });
+    k.text(s, c.view, [x + 0.6, TOP + 0.95, x - 1.2, 3.9], { max: 22, min: 12, color: PAPER });
   },
   idea: (k, s, p) => {
-    const f = TILES[(p.no - 1) % TILES.length];
-    const d = H / 2;
-    const tri = f.kind === 'triangle';
-    k.shape(s, [0, 0, d, d], f.ground);
-    k.shape(s, [0.5, 0.5, d - 1, d - 1], tri ? POINT : PAPER, { kind: f.kind });
-    // 上下の区画が同じ墨のときも、境目が分かるようにする
-    if (tri) k.shape(s, [0, d - 0.05, d, 0.1], PAPER);
-    k.wear(s, [0, 0, d, d]);
-    k.text(s, `${p.no}`, [0.5, tri ? 1.3 : 0.5, d - 1, tri ? 1.95 : d - 1], {
-      max: tri ? 88 : 115,
-      min: 70,
+    // 案の番号ごとに、円・正方形・直角三角形。どれも紙の角に付ける
+    const d = 3.75;
+    const kind = (p.no - 1) % 3;
+    const color = p.no % 2 ? MAIN : INK;
+    if (kind === 0) k.shape(s, [0, 0, d, d], color, { kind: 'ellipse' });
+    else if (kind === 1) k.shape(s, [0, 0, d, d], color);
+    else k.shape(s, [0, 0, 4.4, 4.4], color, { kind: 'rtTriangle', flipV: true });
+    const mid = kind === 2 ? 1.3 : d / 2;
+    k.text(s, `${p.no}`, [mid - 1.25, mid - 1.1, 2.5, 2.2], {
+      max: 130,
+      min: 60,
       bold: true,
       head: true,
-      line: 1.1,
+      line: 1,
       align: 'center',
       valign: 'middle',
+      color: PAPER,
     });
-    // 棒の長さで高・中・低を見せる
+    // 円の大きさで高・中・低を見せる
     p.ratings.forEach((r, i) => {
-      const y = d + 0.38 + i * 1.08;
-      k.text(s, r.label, [0.5, y, 2, 0.32], { max: 14, color: PAPER });
-      k.shape(s, [0.5, y + 0.4, r.level * 0.68, 0.34], PALE);
-      k.text(s, r.value, [2.65, y + 0.25, 0.6, 0.64], {
-        max: 24,
-        bold: true,
-        align: 'right',
-        valign: 'middle',
-        color: PAPER,
-      });
+      const y = 4.72 + i * 0.78;
+      const size = r.level * 0.2;
+      k.text(s, r.label, [M, y, 1.4, 0.6], { max: 14, valign: 'middle', color: SUB });
+      k.shape(s, [2.4 - size / 2, y + 0.3 - size / 2, size, size], INK, { kind: 'ellipse' });
+      k.text(s, r.value, [2.95, y, 0.6, 0.6], { max: 22, bold: true, valign: 'middle' });
     });
-    const body = p.caution || p.reason;
-    const x = 4.5;
+    const x = 4.7;
     const w = W - M - x;
-    k.text(s, p.body, [x, 2, w, p.example ? 1.6 : 3.2], { max: p.example ? 22 : 26 });
+    const note = p.caution || p.reason;
+    k.text(s, p.body, [x, 2.05, w, p.example ? 1.65 : 3.2], { max: p.example ? 22 : 26 });
     if (p.example) {
-      k.shape(s, [d, d, W - d, 1.65], f.ground);
-      k.text(s, '例', [x, d + 0.3, 0.6, 0.45], { max: 20, bold: true, color: PAPER });
-      k.text(s, p.example, [x + 0.75, d + 0.3, w - 0.75, 1.15], { max: 20, color: PAPER });
+      k.shape(s, [x, 3.9, W - x, 0.1], INK);
+      k.text(s, '例', [x, 4.25, 0.7, 0.45], { max: 20, bold: true, color: MAIN });
+      k.text(s, p.example, [x + 0.8, 4.25, w - 0.8, 1.2], { max: 20 });
     }
-    if (body) {
+    if (note) {
       k.text(s, p.caution ? '注意点' : '最初にやる理由', [x, 5.72, 1.7, 0.35], {
         max: 16,
         bold: true,
         color: p.caution ? WARN : INK,
       });
-      k.text(s, body, [x + 1.75, 5.72, w - 1.75, 1.05], { max: 16, min: 12 });
+      k.text(s, note, [x + 1.75, 5.72, w - 1.75, 1.05], { max: 16, min: 12 });
     }
   },
 };

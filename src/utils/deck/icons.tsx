@@ -1,4 +1,3 @@
-import wornUrl from '../../assets/deck/worn.png';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -35,10 +34,7 @@ const ICONS = {
 
 export type DeckIcon = keyof typeof ICONS;
 /** light: 濃い面に置く白、dark: 明るい面に置く黒 */
-export type IconSet = Record<'light' | 'dark', Record<DeckIcon, string>> & {
-  /** 印刷のかすれ。スライド1枚分の透過PNG */
-  worn: string;
-};
+export type IconSet = Record<'light' | 'dark', Record<DeckIcon, string>>;
 
 /** アイコンをPNGにする。SVGのままだと、古いPowerPointやGoogleスライドで表示されない */
 const toPng = (name: DeckIcon, color: string): Promise<string> =>
@@ -59,26 +55,12 @@ const toPng = (name: DeckIcon, color: string): Promise<string> =>
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   });
 
-const loadTexture = async (url: string): Promise<string> => {
-  const blob = await (await fetch(url)).blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error('質感の画像を読み込めませんでした'));
-    reader.readAsDataURL(blob);
-  });
-};
-
 export const loadIcons = async (): Promise<IconSet> => {
   const names = Object.keys(ICONS) as DeckIcon[];
   const load = async (color: string) => {
     const pngs = await Promise.all(names.map((n) => toPng(n, color)));
     return Object.fromEntries(names.map((n, i) => [n, pngs[i]])) as Record<DeckIcon, string>;
   };
-  const [light, dark, worn] = await Promise.all([
-    load('#ffffff'),
-    load('#1a1a1a'),
-    loadTexture(wornUrl),
-  ]);
-  return { light, dark, worn };
+  const [light, dark] = await Promise.all([load('#ffffff'), load('#1a1a1a')]);
+  return { light, dark };
 };

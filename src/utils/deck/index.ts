@@ -390,7 +390,7 @@ export const buildDeck = async (input: DeckInput, icons: IconSet): Promise<Array
         ),
       ),
   );
-  // 同じ画像は1つにまとめる。質感の画像をページごとに持つと、容量が何倍にもなる
+  // 同じ画像は1つにまとめる。アイコンをページごとに持つと、その分だけ容量が増える
   const seen = new Map<string, string>();
   const same = new Map<string, string>();
   for (const f of Object.keys(zip.files).filter((n) => /^ppt\/media\/.+\./.test(n))) {
