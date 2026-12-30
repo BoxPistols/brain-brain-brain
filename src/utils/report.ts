@@ -21,8 +21,7 @@ export const buildReportMd = (
   const ses = form.sessionType === 'other' ? form.customSession : TYPES[form.sessionType];
   const e = escHtml;
 
-  let md = `# BrainBrainBrain Report\n\n`;
-  md += `- **プロジェクト**: ${e(pn)}\n`;
+  let md = `# ${e(pn)}\n\n`;
   md += `- **プロダクト/サービス**: ${e(form.productService)}\n`;
   md += `- **セッション種別**: ${e(ses || '')}\n`;
   md += `- **分析深度**: ${PRO_DEPTH[dep]?.label ?? `Lv${dep}`}\n`;
@@ -150,16 +149,6 @@ export const buildReportCsv = (
   return rows.join('\n');
 };
 
-export const printReport = (txt: string, pn: string) => {
-  const w = window.open('', '_blank');
-  if (!w) return;
-  w.document.write(
-    `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${pn}</title><style>body{font-family:-apple-system,'Hiragino Sans',sans-serif;max-width:780px;margin:32px auto;padding:0 20px;color:#1a1a1a;line-height:1.8;font-size:13px}pre{white-space:pre-wrap;font-family:inherit}@media print{body{margin:16px}}</style></head><body><pre>${txt}</pre></body></html>`,
-  );
-  w.document.close();
-  setTimeout(() => w.print(), 300);
-};
-
 export const dlFile = (c: string, fn: string, mime: string) => {
   const b = new Blob(['\uFEFF' + c], { type: `${mime};charset=utf-8` });
   const u = URL.createObjectURL(b);
@@ -167,105 +156,119 @@ export const dlFile = (c: string, fn: string, mime: string) => {
   URL.revokeObjectURL(u);
 };
 
-/** Markdown → HTML 簡易変換 */
-const mdToHtml = (md: string): string =>
-  md
-    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/^- (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
-    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
-    .replace(/\n{2,}/g, '<br/><br/>')
-    .replace(/^---$/gm, '<hr/>')
-    .replace(/\|(.+)\|\n\|[-| ]+\|\n/gm, (_, header: string) => {
-      const cols = header
-        .split('|')
-        .map((c: string) => `<th>${c.trim()}</th>`)
-        .join('');
-      return `<table><thead><tr>${cols}</tr></thead><tbody>`;
-    })
-    .replace(/\|(.+)\|/gm, (_, row: string) => {
-      const cols = row
-        .split('|')
-        .map((c: string) => `<td>${c.trim()}</td>`)
-        .join('');
-      return `<tr>${cols}</tr>`;
-    })
-    .replace(/(<tr>.*<\/tr>\n?)(?=<[^t]|$)/g, '$&</tbody></table>');
+const inline = (s: string) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 
-/** PDF スタイル適用ヘルパー */
-const applyReportStyles = (container: HTMLElement) => {
-  container.style.cssText =
-    'font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:12px;line-height:1.7;color:#1a1a1a;max-width:700px;padding:20px';
-  container.querySelectorAll('h1').forEach((el) => {
-    (el as HTMLElement).style.cssText =
-      'font-size:18px;margin:16px 0 8px;border-bottom:2px solid #2563eb;padding-bottom:4px';
-  });
-  container.querySelectorAll('h2').forEach((el) => {
-    (el as HTMLElement).style.cssText = 'font-size:15px;margin:14px 0 6px;color:#1e40af';
-  });
-  container.querySelectorAll('h3').forEach((el) => {
-    (el as HTMLElement).style.cssText = 'font-size:13px;margin:10px 0 4px;color:#334155';
-  });
-  container.querySelectorAll('table').forEach((el) => {
-    (el as HTMLElement).style.cssText =
-      'border-collapse:collapse;width:100%;margin:8px 0;font-size:11px';
-  });
-  container.querySelectorAll('th,td').forEach((el) => {
-    (el as HTMLElement).style.cssText = 'border:1px solid #cbd5e1;padding:4px 8px;text-align:left';
-  });
-  container.querySelectorAll('th').forEach((el) => {
-    (el as HTMLElement).style.cssText += ';background:#f1f5f9;font-weight:600';
-  });
-  container.querySelectorAll('blockquote').forEach((el) => {
-    (el as HTMLElement).style.cssText =
-      'border-left:3px solid #93c5fd;padding-left:12px;margin:8px 0;color:#475569';
-  });
+/** Markdown → HTML。レポートで使う書き方だけに対応する。入力はエスケープ済みのもの */
+export const mdToHtml = (md: string): string => {
+  const out: string[] = [];
+  let list: string[] = [];
+  let table: string[] = [];
+  const cells = (row: string, tag: 'th' | 'td') =>
+    `<tr>${row
+      .replace(/^\||\|$/g, '')
+      .split('|')
+      .map((c) => `<${tag}>${inline(c.trim())}</${tag}>`)
+      .join('')}</tr>`;
+  const flush = () => {
+    if (list.length) out.push(`<ul>${list.join('')}</ul>`);
+    if (table.length) {
+      const [head, ...rows] = table;
+      out.push(
+        `<table><thead>${cells(head, 'th')}</thead><tbody>${rows.map((r) => cells(r, 'td')).join('')}</tbody></table>`,
+      );
+    }
+    list = [];
+    table = [];
+  };
+  for (const raw of md.split('\n')) {
+    const line = raw.trim();
+    const item = /^(?:[-・*]\s+|・)(.+)$/.exec(line);
+    if (item) {
+      if (table.length) flush();
+      list.push(`<li${/^\s/.test(raw) ? ' class="sub"' : ''}>${inline(item[1])}</li>`);
+      continue;
+    }
+    if (/^\|.+\|$/.test(line)) {
+      if (list.length) flush();
+      if (!/^\|[-:| ]+\|$/.test(line)) table.push(line);
+      continue;
+    }
+    flush();
+    const h = /^(#{1,3})\s+(.+)$/.exec(line);
+    const quote = /^(?:>|&gt;)\s*(.+)$/.exec(line);
+    const small = /^\*([^*]+)\*$/.exec(line);
+    if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
+    else if (quote) out.push(`<blockquote>${inline(quote[1])}</blockquote>`);
+    else if (small) out.push(`<p class="small">${small[1]}</p>`);
+    else if (line && !/^-{3,}$/.test(line)) out.push(`<p>${inline(line)}</p>`);
+  }
+  flush();
+  return out.join('\n');
+};
+
+/** PDFと印刷で使う見た目。資料の「会議」と同じ紺 */
+const REPORT_CSS = `
+.report{font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-size:13px;line-height:1.75;color:#1f1f1f;text-spacing-trim:space-all;font-kerning:none;-webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.report h1{font-size:26px;line-height:1.35;margin:0 0 14px;padding:26px 28px;background:#14305c;color:#fff}
+.report h1+ul{list-style:none;margin:0 0 8px;padding:0;color:#595959}
+.report h2{font-size:19px;line-height:1.4;margin:30px 0 8px;color:#14305c}
+.report h3{font-size:15px;line-height:1.5;margin:20px 0 4px}
+.report p{margin:0 0 8px}
+.report ul{list-style:none;margin:0 0 10px;padding:0}
+.report li{padding-left:14px;text-indent:-14px}
+.report li::before{content:"・"}
+.report h1+ul li{padding:0;text-indent:0}
+.report h1+ul li::before{content:none}
+.report li.sub{margin-left:18px}
+.report table{border-collapse:collapse;width:100%;margin:8px 0 14px}
+.report th{background:#e3e9f2;color:#14305c;font-weight:700}
+.report th,.report td{padding:6px 12px;text-align:left}
+.report td{border-bottom:1px solid #c6cad1}
+.report blockquote{margin:8px 0 12px;padding:10px 14px;background:#f2f3f5}
+.report .small{margin-top:24px;font-size:12px;color:#595959}
+.report h1,.report h2,.report h3{break-after:avoid}
+.report table,.report li,.report blockquote{break-inside:avoid}
+`;
+
+export const reportHtml = (md: string) =>
+  `<style>${REPORT_CSS}</style><div class="report">${mdToHtml(md)}</div>`;
+
+export const printReport = (md: string, pn: string) => {
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write(
+    `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${escHtml(pn)}</title><style>body{max-width:780px;margin:32px auto;padding:0 20px}@page{margin:14mm}@media print{body{margin:0;padding:0}}</style></head><body>${reportHtml(md)}</body></html>`,
+  );
+  w.document.close();
+  setTimeout(() => w.print(), 300);
+};
+
+const savePdf = async (md: string, filename: string) => {
+  const { default: html2pdf } = await import('html2pdf.js');
+  const container = document.createElement('div');
+  container.innerHTML = reportHtml(md);
+  await html2pdf()
+    .set({
+      margin: [12, 12, 12, 12],
+      filename,
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: {
+        mode: ['css', 'legacy'],
+        avoid: ['h1', 'h2', 'h3', 'p', 'li', 'table', 'blockquote'],
+      },
+    } as Record<string, unknown>)
+    .from(container)
+    .save();
 };
 
 /** PDF ダウンロード（html2pdf.js による生成） */
-export const downloadPdf = async (md: string, pn: string) => {
-  const { default: html2pdf } = await import('html2pdf.js');
-  const html = mdToHtml(md);
-  const container = document.createElement('div');
-  container.innerHTML = html;
-  applyReportStyles(container);
-
-  await html2pdf()
-    .set({
-      margin: [10, 10, 10, 10],
-      filename: `${pn}_${new Date().toISOString().slice(0, 10)}.pdf`,
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
-    } as Record<string, unknown>)
-    .from(container)
-    .save();
-};
+export const downloadPdf = (md: string, pn: string) =>
+  savePdf(md, `${pn}_${new Date().toISOString().slice(0, 10)}.pdf`);
 
 /** 個別の深掘り結果を PDF ダウンロード */
-export const downloadDeepDivePdf = async (question: string, answer: string) => {
-  const { default: html2pdf } = await import('html2pdf.js');
-  // 入力をエスケープして XSS 対策
-  const safeQ = escHtml(question);
-  const safeA = escHtml(answer);
-  const md = `# ${safeQ}\n\n${safeA}`;
-  const html = mdToHtml(md);
-  const container = document.createElement('div');
-  container.innerHTML = html;
-  applyReportStyles(container);
-
-  const ts = new Date().toISOString().slice(0, 10);
-  await html2pdf()
-    .set({
-      margin: [10, 10, 10, 10],
-      filename: `深掘り_${ts}.pdf`,
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
-    } as Record<string, unknown>)
-    .from(container)
-    .save();
-};
+export const downloadDeepDivePdf = (question: string, answer: string) =>
+  savePdf(
+    `# ${escHtml(question)}\n\n${escHtml(answer)}`,
+    `深掘り_${new Date().toISOString().slice(0, 10)}.pdf`,
+  );

@@ -49,7 +49,8 @@ export const lineCount = (text: string, w: number, pt: number): number => {
   return text.split('\n').reduce((n, p) => n + Math.max(1, Math.ceil(width(p) / perLine)), 0);
 };
 
-const maxLines = (h: number, pt: number) => Math.max(1, Math.floor((h * 72) / (pt * LINE)));
+const maxLines = (h: number, pt: number, line = LINE) =>
+  Math.max(1, Math.floor((h * 72) / (pt * line)));
 
 export interface Fitted {
   text: string;
@@ -61,12 +62,19 @@ export interface Fitted {
 const MORE = '（続きはノートにあります）';
 
 /** 枠に入る最大の文字サイズを選ぶ。最小でも入らないときは文の切れ目で止める */
-export const fit = (text: string, w: number, h: number, max: number, min = 12): Fitted => {
+export const fit = (
+  text: string,
+  w: number,
+  h: number,
+  max: number,
+  min = 12,
+  line = LINE,
+): Fitted => {
   const t = clean(text);
   for (let pt = max; pt >= min; pt--) {
-    if (lineCount(t, w, pt) <= maxLines(h, pt)) return { text: t, pt, cut: false };
+    if (lineCount(t, w, pt) <= maxLines(h, pt, line)) return { text: t, pt, cut: false };
   }
-  const room = maxLines(h, min);
+  const room = maxLines(h, min, line);
   const kept: string[] = [];
   for (const s of sentences(t)) {
     if (lineCount([...kept, s, MORE].join('\n'), w, min) > room) break;

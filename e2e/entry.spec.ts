@@ -208,12 +208,23 @@ test('以前の「紹介エージェント」の設定は、営業と人材紹�
   await expect(page.getByRole('radio', { name: '人材紹介' })).toBeChecked();
 });
 
-test('見本の結果をPowerPointで保存できる', async ({ page }) => {
+test('デザインを選んでPowerPointで保存でき、次も同じデザインから始まる', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '結果の見本を見る' }).click();
+  await page.getByRole('button', { name: 'PowerPointで保存' }).click();
+  const dialog = page.getByRole('dialog', { name: 'PowerPointのデザイン' });
+  await expect(dialog.getByRole('radio')).toHaveCount(4);
+  await expect(dialog.getByRole('radio', { name: /会議/ })).toBeChecked();
+  await dialog.getByText('提案書', { exact: true }).click();
   const [file] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'PowerPointで保存' }).click(),
+    dialog.getByRole('button', { name: 'このデザインで保存' }).click(),
   ]);
   expect(file.suggestedFilename()).toMatch(/\.pptx$/);
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'PowerPointで保存' }).click();
+  await expect(dialog.getByRole('radio', { name: /提案書/ })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });

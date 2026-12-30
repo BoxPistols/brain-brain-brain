@@ -41,6 +41,7 @@ App.tsx
 │   ├── DeepDive       — 深掘り Q&A セクション
 │   └── Refinement     — ブラッシュアップセクション
 ├── PreviewModal       — エクスポートプレビュー
+├── DeckModal          — PowerPointのデザインの選択
 ├── LogPanel           — これまでの相談
 ├── SettingsModal      — API キー・ログ設定
 ├── AppHelpModal       — 機能ツアー
@@ -128,6 +129,7 @@ parseAIJson() → AIResults
 | `ai-brainstorm-local-model` | localStorage | ローカルLLMモデルID |
 | `theme` | localStorage | ダーク/ライト設定 |
 | `ai-brainstorm-mode` | localStorage | BrainstormMode（sales/marketer/strategy/player/designer） |
+| `ai-brainstorm-deck-design` | localStorage | 前回選んだPowerPointのデザイン |
 | `ai-brainstorm-industry` | localStorage | 選んだ業種 |
 | `ai-brainstorm-visited` | localStorage | 画面の案内を見たかどうか（自動では開かない） |
 
