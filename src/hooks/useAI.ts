@@ -13,7 +13,7 @@ import {
   Idea,
   LLMProvider,
 } from '../types';
-import { isEntryMode } from '../constants/entryTasks';
+import { industryName, isEntryMode } from '../constants/entryTasks';
 import { draftPrompt, patchIdea } from '../utils/consult';
 import {
   callAI,
@@ -396,7 +396,11 @@ export const useAI = () => {
 
     // ── ドメイン知識注入 ──
     const issueTexts = form.issues.filter((x) => x.text.trim()).map((x) => x.text);
-    const hrDetected = mode === 'agent' || isHRContext(form.productService, issueTexts);
+    // 入口では選んだ業種に従う。指定なしのときだけ、対象のサービスの言葉で判定する
+    const hrDetected = !isEntryMode(mode)
+      ? isHRContext(form.productService, issueTexts)
+      : form.industry === 'hr' ||
+        (form.industry === 'none' && isHRContext(form.productService, []));
     const hrContext = hrDetected ? getHRDomainContext(proMode) : '';
     const engDetected =
       isEngineeringPlayer || isEngineeringContext(form.productService, issueTexts);
@@ -519,12 +523,17 @@ S（事実）→ C（なぜダメか。標準施策で解決しない構造的�
       ? `"keyIssue":"最重要イシューを1文で特定","funnelStage":"ボトルネックのファネルステージ名",`
       : '';
 
-    // ── 入口（紹介エージェント・マーケター）向けの指示 ──
+    // ── 入口（営業・マーケター）向けの指示 ──
     const isEntry = isEntryMode(mode);
+    const industry = industryName(form);
+    const asker =
+      form.industry === 'hr' && mode === 'sales'
+        ? '人材紹介会社のエージェント（CAまたはRA）'
+        : `${industry ? `${industry}業界の` : '自社の'}${mode === 'sales' ? '営業担当者' : 'マーケティング担当者'}`;
     const entryRules = isEntry
       ? `
 【この相談の決まり】
-- 相談者は${mode === 'agent' ? '人材紹介会社のエージェント（CAまたはRA）' : '自社のマーケティング担当者'}。提案の1つ以上は、1人で今週中に始められるものにする
+- 相談者は${asker}。提案の1つ以上は、1人で今週中に始められるものにする
 - 相談者が書いていない数字を使うときは、直後に必ず「（仮の値）」と付ける
 - 業界の目安を書くときは「会社や領域で大きく変わる」と添える
 - firstStep には、最初にやる案を1つだけ選び、今週の最初の一歩を書く`

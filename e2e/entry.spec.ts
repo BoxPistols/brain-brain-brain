@@ -38,7 +38,7 @@ const ask = async (page: Page) => {
 
 test('見本は1回の操作で開き、AIを呼ばない', async ({ page }) => {
   const sent = await mockAI(page);
-  await page.goto('/');
+  await page.goto('/?industry=hr');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: '結果の見本を見る' }).click();
   await expect(page.getByText('架空の例です。')).toBeVisible();
@@ -63,7 +63,7 @@ test('課題と状況が無いと送信しない', async ({ page }) => {
 test('結果に進み具合を付け、再読込後に続きから見直せる', async ({ page }) => {
   let reply = JSON.stringify(RESULT);
   const sent = await mockAI(page, () => reply);
-  await page.goto('/');
+  await page.goto('/?industry=hr');
   await ask(page);
   expect(sent).toHaveLength(1);
   expect(sent[0]).toContain('週に30通送って返信は1通');
@@ -105,7 +105,7 @@ test('AIの応答が失敗したら、結果の代わりに理由を出す', asy
   await page.route('**/api/openai**', (route) =>
     route.fulfill({ status: 500, json: { error: { message: 'error' } } }),
   );
-  await page.goto('/');
+  await page.goto('/?industry=hr');
   await page.getByText('内定辞退を減らしたい').click();
   await page.getByLabel('今の状況').fill('他社に決まる');
   await page.getByRole('button', { name: '打ち手を出す' }).click();
@@ -152,11 +152,58 @@ test('以前の設定と履歴を読み込める', async ({ page }) => {
 test('携帯幅で横にはみ出さず、結果まで自動で移動する', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockAI(page);
-  await page.goto('/');
+  await page.goto('/?industry=hr');
   await ask(page);
   await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeInViewport();
   const over = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(over).toBe(0);
+});
+
+test('初めて開くと営業で始まり、業種を選ぶと課題と専門知識が変わる', async ({ page }) => {
+  const sent = await mockAI(page);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: '営業' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByText('提案から受注につなげたい').click();
+  await page.getByLabel('今の状況').fill('価格を伝えた後に止まる');
+  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeVisible();
+  expect(sent[0]).toContain('自社の営業担当者');
+  expect(sent[0]).not.toContain('人材紹介');
+
+  // 業種を変えると前の結果を閉じ、書いた状況は残す
+  await page.getByText('人材紹介', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'まず今週やること' })).toHaveCount(0);
+  await expect(page.getByLabel('今の状況')).toHaveValue('価格を伝えた後に止まる');
+  await page.getByText('内定辞退を減らしたい').click();
+  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeVisible();
+  expect(sent[1]).toContain('人材紹介会社のエージェント');
+
+  // 選んだ業種は次回も使う
+  await page.reload();
+  await expect(page.getByRole('radio', { name: '人材紹介' })).toBeChecked();
+  await expect(page.getByText('スカウトの返信を増やしたい')).toBeVisible();
+});
+
+test('その他の業種では、書いた業種名を渡す', async ({ page }) => {
+  const sent = await mockAI(page);
+  await page.goto('/?entry=marketer');
+  expect(new URL(page.url()).search).toBe('');
+  await page.getByText('その他', { exact: true }).click();
+  await page.getByLabel('業種の名前').fill('建設');
+  await page.getByText('申し込みページの反応を上げたい').click();
+  await page.getByLabel('今の状況').fill('途中で離れる');
+  await page.getByRole('button', { name: '打ち手を出す' }).click();
+  await expect(page.getByRole('heading', { name: 'まず今週やること' })).toBeVisible();
+  expect(sent[0]).toContain('建設業界のマーケティング担当者');
+});
+
+test('以前の「紹介エージェント」の設定は、営業と人材紹介で開く', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ai-brainstorm-mode', 'agent'));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: '営業' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('radio', { name: '人材紹介' })).toBeChecked();
 });

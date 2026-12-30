@@ -3,10 +3,10 @@ import { Handshake, Megaphone, LayoutGrid } from 'lucide-react';
 import type { BrainstormMode } from '../../types';
 import { ENTRY_LABELS, isEntryMode } from '../../constants/entryTasks';
 
-type Entry = 'agent' | 'marketer' | 'other';
+type Entry = 'sales' | 'marketer' | 'other';
 
 const ENTRIES: { key: Entry; label: string; icon: typeof Handshake }[] = [
-  { key: 'agent', label: ENTRY_LABELS.agent, icon: Handshake },
+  { key: 'sales', label: ENTRY_LABELS.sales, icon: Handshake },
   { key: 'marketer', label: ENTRY_LABELS.marketer, icon: Megaphone },
   { key: 'other', label: 'その他の用途', icon: LayoutGrid },
 ];

@@ -44,12 +44,12 @@ const steps = [
   {
     icon: Target,
     label: '課題を選ぶ',
-    desc: '「紹介エージェント」か「マーケター」を選び、解決したい課題を1つ選びます',
+    desc: '「営業」か「マーケター」を選び、解決したい課題を1つ選びます。業種を選ぶと、人材紹介向けの課題にも変えられます',
   },
   {
     icon: Layers,
     label: '今の状況を書く',
-    desc: 'うまくいっていないことを一言で書きます。候補者の氏名や連絡先は書かないでください',
+    desc: 'うまくいっていないことを一言で書きます。お客様や候補者の氏名、連絡先は書かないでください',
   },
   {
     icon: Sparkles,
@@ -161,7 +161,7 @@ export const AppHelpModal: React.FC<AppHelpModalProps> = ({
           {/* 概要 */}
           <div className="p-4 rounded-xl mb-5 bg-brand-50 dark:bg-brand-light/15 border border-brand-light/60 dark:border-brand-light/30">
             <p className={`text-sm leading-relaxed ${T.t1}`}>
-              紹介エージェントとマーケターの課題から、今週やることと優先度順の案を出すツールです。ほかの業種や目的は「その他の用途」で扱えます。
+              営業とマーケターの課題から、今週やることと優先度順の案を出すツールです。ほかの目的は「その他の用途」で扱えます。
             </p>
             <p className={`text-[13px] mt-2 leading-relaxed ${T.t2}`}>
               APIキーなしで使えます。ご自身のOpenAI APIキーか、ローカルLLM（Ollama / LM
