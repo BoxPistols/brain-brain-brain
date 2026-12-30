@@ -24,18 +24,23 @@ AI Strategic Brainstorm は、IT人材紹介エージェント企業（営業・
 ```
 App.tsx
 ├── HeaderBar          — タイトル、モデル選択、テーマ切替、設定ボタン
-├── ProjectForm        — 入力フォーム（セッション種別、目標、課題、深度）
+├── EntrySwitcher      — 入口の切替（紹介エージェント/マーケター/その他の用途）
+├── ContinueCard       — 前回の相談の続き
+├── EntryForm          — エージェント・マーケター用の入力（課題と今の状況）
+├── ProjectForm        — その他の用途の入力フォーム（セッション種別、目標、課題、深度）
 │   ├── ModeSwitcher   — 3モード切替（戦略/プレイヤー/デザイナー）
 │   ├── PurposeCards   — モード別クラスターカード選択
 │   └── IssueRow       — 動的な課題行（テキスト + 詳細 + サブ課題）
 ├── ResultsPane        — AI分析結果表示（モード別タイトル）
+│   ├── FirstStepCard  — まず今週やること
 │   ├── AnalysisBlock  — 状況分析 + 最重要イシュー
 │   ├── ResultCard[]   — アイデアカード（優先度/工数/インパクト/実現可能性）
-│   │   └── FeasibilityBar — 4D 実現可能性バー
+│   │   ├── FeasibilityBar — 4D 実現可能性バー
+│   │   └── IdeaActions — 文の作成、進み具合、結果メモ
 │   ├── DeepDive       — 深掘り Q&A セクション
 │   └── Refinement     — ブラッシュアップセクション
 ├── PreviewModal       — エクスポートプレビュー
-├── LogPanel           — セッション履歴
+├── LogPanel           — これまでの相談
 ├── SettingsModal      — API キー・ログ設定
 ├── AppHelpModal       — 機能ツアー
 └── SupportWidget      — FAQ + AI チャットサイドバー
@@ -121,8 +126,8 @@ parseAIJson() → AIResults
 | `ai-brainstorm-endpoint` | localStorage | ローカルLLMエンドポイントURL |
 | `ai-brainstorm-local-model` | localStorage | ローカルLLMモデルID |
 | `theme` | localStorage | ダーク/ライト設定 |
-| `ai-brainstorm-mode` | localStorage | BrainstormMode（strategy/player/designer） |
-| `ai-brainstorm-visited` | localStorage | 初回訪問フラグ |
+| `ai-brainstorm-mode` | localStorage | BrainstormMode（agent/marketer/strategy/player/designer） |
+| `ai-brainstorm-visited` | localStorage | 画面の案内を見たかどうか（自動では開かない） |
 
 ## ディレクトリ構造
 

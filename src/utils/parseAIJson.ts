@@ -1,4 +1,4 @@
-import { AIResults, FeasibilityScore } from '../types';
+import { AIResults, FeasibilityScore, FirstStep } from '../types';
 
 /**
  * AIレスポンスからJSONを抽出・修復してパースする。
@@ -97,6 +97,16 @@ function parseFeasibility(raw: unknown): FeasibilityScore | undefined {
   };
 }
 
+/** 存在しない案を指しているときは捨てる（画面側で選び直す） */
+function parseFirstStep(raw: unknown, ideaCount: number): FirstStep | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { ideaIndex, reason, action } = raw as Record<string, unknown>;
+  const index = Number(ideaIndex);
+  if (!Number.isInteger(index) || index < 0 || index >= ideaCount) return undefined;
+  if (typeof action !== 'string' || !action.trim()) return undefined;
+  return { ideaIndex: index, reason: typeof reason === 'string' ? reason : '', action };
+}
+
 /**
  * パース結果が AIResults の最低限の構造を持つことを検証する。
  * 足りないフィールドはデフォルト値で補完。
@@ -147,6 +157,7 @@ function validateStructure(data: unknown): AIResults {
       : undefined,
     keyIssue: typeof obj.keyIssue === 'string' ? obj.keyIssue : undefined,
     funnelStage: typeof obj.funnelStage === 'string' ? obj.funnelStage : undefined,
+    firstStep: parseFirstStep(obj.firstStep, ideas.length),
   };
 }
 

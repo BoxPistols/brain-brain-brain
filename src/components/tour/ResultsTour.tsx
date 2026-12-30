@@ -24,22 +24,21 @@ const STEPS = [
   {
     element: '[data-tour="result-drilldown"]',
     title: 'カード深掘り',
-    intro:
-      'カードにホバーすると虫眼鏡アイコンが表示されます。クリックするとそのアイデアをさらに具体化したサブプランが生成されます。',
+    intro: '虫眼鏡のボタンを押すと、その案をさらに具体的な案に分けます。',
     position: 'left' as const,
   },
   {
     element: '[data-tour="dive-suggestions"]',
-    title: '全体深掘りサジェスト',
+    title: 'さらに詳しく聞く',
     intro:
       'AIが提案する追加の分析テーマです。クリックすると新しい視点で深掘り分析を実行し、結果が追加されます。',
     position: 'top' as const,
   },
   {
     element: '[data-tour="review-input"]',
-    title: 'ブラッシュアップ',
+    title: '結果をもとに見直す',
     intro:
-      '方向性の修正や追加の観点を入力して「ブラッシュアップ実行」を押すと、指示を反映した新しいアイデアが履歴として追加されます。',
+      '方向性の修正や追加の観点を入力して「見直す」を押すと、指示を反映した新しい案が追加されます。',
     position: 'top' as const,
   },
   {

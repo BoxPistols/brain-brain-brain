@@ -4,6 +4,7 @@ import {
   RefreshCw,
   Search,
   MessageSquarePlus,
+  Plus,
   ChevronRight,
   AlertTriangle,
   Eye,
@@ -17,7 +18,10 @@ import {
   Clipboard,
   Check,
 } from 'lucide-react';
-import { AIResults, Idea, BrainstormMode } from '../../types';
+import { AIResults, DraftKind, Idea, BrainstormMode } from '../../types';
+import { pickFirstStep, rankIdeas } from '../../utils/consult';
+import { draftId } from '../../hooks/useAI';
+import { FirstStepCard } from '../results/FirstStepCard';
 import { T } from '../../constants/theme';
 import { ResultCard } from '../results/ResultCard';
 import { RichText } from '../results/RichText';
@@ -30,9 +34,25 @@ const RESULTS_TITLE: Record<string, string> = {
   strategy: 'AI 戦略分析',
   player: 'AI 実行プラン',
   designer: 'AI デザイン施策',
+  agent: '打ち手',
+  marketer: '打ち手',
 };
 
-interface ResultsPaneProps {
+/** 案ごとの操作。block 0 は最初の結果、1以降は見直した結果 */
+interface IdeaHandlers {
+  onDrillDown?: (idea: Idea, block: number, index: number) => void;
+  drillingDownId?: string | null;
+  onDraft?: (
+    target: { idea: Idea; block: number; index: number },
+    kind: DraftKind,
+    label: string,
+  ) => void;
+  draftingId?: string | null;
+  onPatchIdea?: (block: number, index: number, patch: Partial<Idea>) => void;
+  messageLabel?: string;
+}
+
+interface ResultsPaneProps extends IdeaHandlers {
   loading: boolean;
   results: AIResults | null;
   error: string | null;
@@ -49,10 +69,12 @@ interface ResultsPaneProps {
   onRefine: () => void;
   onShowPreview?: () => void;
   onDownload?: (format: DlFormat) => void;
-  onDrillDown?: (idea: Idea, index: number) => void;
-  drillingDownId?: string | null;
   progress?: number;
   mode?: BrainstormMode;
+  /** 入口の見本。AIを使う操作は出さない */
+  isEntrySample?: boolean;
+  /** 新しい相談を始める（見本では、自分の状況で試す） */
+  onStartNew?: () => void;
 }
 
 const LoadingSkeleton: React.FC<{ progress?: number }> = ({ progress = 0 }) => (
@@ -121,7 +143,7 @@ const DeepDiveCard: React.FC<{ question: string; answer: string }> = ({ question
   };
 
   return (
-    <div className={`${T.card} p-5 border-l-2 border-l-brand-light dark:border-l-brand relative`}>
+    <div className={`${T.card} p-5`}>
       <div className="flex items-start justify-between gap-2 mb-2">
         <p className={`text-xs font-semibold ${T.t1} flex-1`}>{question}</p>
         <div className="flex items-center gap-1 shrink-0">
@@ -159,19 +181,20 @@ const DeepDiveCard: React.FC<{ question: string; answer: string }> = ({ question
 
 const EmptyState = () => (
   <div className="flex flex-col items-center justify-center py-20 text-center">
-    <Loader2 className="w-8 h-8 text-slate-300 dark:text-slate-600 mb-3" />
-    <p className={`text-sm ${T.t3}`}>左のフォームに情報を入力して「戦略アイデア生成」を実行</p>
+    <Target className="w-8 h-8 text-slate-400 mb-3" aria-hidden />
+    <p className={`text-sm ${T.t3}`}>入力欄に記入すると、ここに結果が出ます</p>
   </div>
 );
 
+const ideaAnchor = (block: number, index: number) => `idea-${block}-${index}`;
+
 const AnalysisBlock: React.FC<{
   results: AIResults;
-  onDrillDown?: (idea: Idea, index: number) => void;
-  drillingDownId?: string | null;
+  handlers: IdeaHandlers;
   diving?: boolean;
   index?: number;
-}> = ({ results, onDrillDown, drillingDownId, diving = false, index = 0 }) => (
-  <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
+}> = ({ results, handlers, diving = false, index = 0 }) => (
+  <div className="space-y-4">
     <div className={`${T.card} p-5`} data-tour="result-understanding">
       {results.keyIssue && (
         <div className="mb-3 p-3 rounded-lg bg-rose-50 dark:bg-rose-900/10 border border-rose-200 dark:border-rose-800/30">
@@ -179,11 +202,11 @@ const AnalysisBlock: React.FC<{
             <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-semibold text-rose-700 dark:text-rose-300">
-                  最重要イシュー
+                <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  いちばんの課題
                 </span>
                 {results.funnelStage && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-50 dark:bg-brand-light/30 text-brand-dark dark:text-white border border-brand-light/30 dark:border-brand-light/40">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 dark:bg-brand-light/30 text-brand-dark dark:text-white border border-brand-light/30 dark:border-brand-light/40">
                     {results.funnelStage}
                   </span>
                 )}
@@ -198,18 +221,32 @@ const AnalysisBlock: React.FC<{
       <RichText text={results.understanding} />
     </div>
 
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" data-tour="result-cards">
-      {results.ideas.map((idea, i) => (
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start" data-tour="result-cards">
+      {rankIdeas(results.ideas).map(({ idea, index: i }, rank) => (
         <div
           key={`${idea.title}-${i}-${index}`}
-          className={idea.subIdeas?.length ? 'col-span-full' : ''}
+          id={ideaAnchor(index, i)}
+          className={`scroll-mt-16 min-w-0 ${idea.subIdeas?.length ? 'col-span-full' : ''}`}
         >
           <ResultCard
             idea={idea}
-            index={i}
-            onDrillDown={onDrillDown}
-            drillingDownId={drillingDownId}
-            diving={diving}
+            index={rank}
+            onDrillDown={handlers.onDrillDown && (() => handlers.onDrillDown?.(idea, index, i))}
+            isDrilling={handlers.drillingDownId === `${index}-${i}`}
+            diving={diving || !!handlers.drillingDownId}
+            actions={{
+              messageLabel: handlers.messageLabel,
+              drafting:
+                (['message', 'share', 'metrics'] as const).find(
+                  (k) => handlers.draftingId === draftId(index, i, k),
+                ) ?? null,
+              busy: !!handlers.draftingId,
+              onDraft:
+                handlers.onDraft &&
+                ((kind, label) =>
+                  handlers.onDraft?.({ idea, block: index, index: i }, kind, label)),
+              onPatch: handlers.onPatchIdea && ((patch) => handlers.onPatchIdea?.(index, i, patch)),
+            }}
           />
         </div>
       ))}
@@ -234,11 +271,13 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
   onRefine,
   onShowPreview,
   onDownload,
-  onDrillDown,
-  drillingDownId,
   progress = 0,
   mode = 'strategy',
+  isEntrySample = false,
+  onStartNew,
+  ...handlers
 }) => {
+  const { drillingDownId } = handlers;
   const [showDlMenu, setShowDlMenu] = useState(false);
   const dlRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -261,6 +300,8 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
 
   if (loading && !results) return <LoadingSkeleton progress={progress} />;
   if (!results) return <EmptyState />;
+
+  const firstStep = pickFirstStep(results);
 
   const dlOptions: { fmt: DlFormat; label: string; icon: React.ReactNode }[] = [
     {
@@ -299,7 +340,7 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
   return (
     <div className="space-y-6">
       {/* Header / Tools */}
-      <div className="flex items-center justify-between sticky top-0 z-20 bg-slate-50/80 dark:bg-slate-900/80 backdrop-blur-md py-2 -mx-2 px-2 rounded-lg border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center justify-between sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 py-2 -mx-2 px-2 rounded-lg border-b border-slate-200 dark:border-slate-700">
         <h3
           className={`text-xs font-semibold flex items-center gap-1.5 ${
             mode === 'player'
@@ -312,16 +353,26 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
           <Target className="w-3.5 h-3.5" />
           {RESULTS_TITLE[mode] || 'AI 戦略分析'}
           {isSeedData && (
-            <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/40">
-              Demo
+            <span className="ml-1 px-1.5 py-0.5 rounded text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/40">
+              見本
             </span>
           )}
         </h3>
         <div className="flex items-center gap-1">
+          {onStartNew && !isEntrySample && (
+            <button
+              type="button"
+              onClick={onStartNew}
+              className={`flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg text-xs font-medium ${T.btnGhost}`}
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden />
+              新しい相談
+            </button>
+          )}
           {onShowPreview && (
             <button
               onClick={onShowPreview}
-              className={`p-1.5 rounded-lg ${T.btnGhost}`}
+              className={`p-2.5 rounded-lg ${T.btnGhost}`}
               title="レポートプレビュー"
               aria-label="レポートプレビュー"
             >
@@ -332,7 +383,7 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
             <div ref={dlRef} className="relative" data-tour="result-download">
               <button
                 onClick={() => setShowDlMenu((s) => !s)}
-                className={`flex items-center gap-0.5 p-1.5 rounded-lg ${T.btnGhost}`}
+                className={`flex items-center gap-0.5 p-2.5 rounded-lg ${T.btnGhost}`}
                 title="結果をダウンロード"
                 aria-label="結果をダウンロード"
               >
@@ -363,15 +414,37 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
         </div>
       </div>
 
+      {isEntrySample && (
+        <div
+          className={`${T.card} p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between`}
+        >
+          <p className={`text-sm ${T.t1}`}>
+            <span className="font-semibold">架空の例です。</span>
+            会社も状況も実在しません。
+          </p>
+          <button
+            type="button"
+            onClick={onStartNew}
+            className={`shrink-0 min-h-[40px] px-4 rounded-lg text-sm font-semibold ${T.btnAccent}`}
+          >
+            自分の状況で試す
+          </button>
+        </div>
+      )}
+
       {/* Initial Results Block */}
       <section className="space-y-4">
-        <AnalysisBlock
-          results={results}
-          onDrillDown={onDrillDown}
-          drillingDownId={drillingDownId}
-          diving={diving}
-          index={0}
-        />
+        {firstStep && (
+          <FirstStepCard
+            step={firstStep}
+            idea={results.ideas[firstStep.ideaIndex]}
+            targetId={ideaAnchor(0, firstStep.ideaIndex)}
+          />
+        )}
+        <AnalysisBlock results={results} handlers={handlers} diving={diving} index={0} />
+        <p className={`text-xs ${T.t3}`}>
+          入力していない数字は仮の値です。業界の目安は会社や領域で大きく変わるので、自社の実績に置き換えて使ってください。
+        </p>
       </section>
 
       {/* History / Refinements */}
@@ -379,18 +452,15 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
         <div className="space-y-8 border-t border-slate-200 dark:border-slate-800 pt-8">
           {results.refinements!.map((r, i) => (
             <section key={i} className="space-y-4 relative">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold rounded-full border border-emerald-200 dark:border-emerald-800/40 z-10">
-                BRUSH-UP #{i + 1}
+              <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded-full border border-emerald-200 dark:border-emerald-800/40 z-10">
+                見直し {i + 1}回目
               </div>
               <div className="bg-emerald-50 dark:bg-emerald-900/5 border border-emerald-100 dark:border-emerald-800/20 rounded-xl p-4">
-                <p className={`text-[11px] ${T.t3} mb-2 italic flex items-center gap-1.5`}>
-                  <MessageSquarePlus className="w-3 h-3" /> レビュー: {r.review}
-                </p>
+                <p className={`text-xs ${T.t3} mb-3 whitespace-pre-wrap`}>{r.review}</p>
                 {r.results ? (
                   <AnalysisBlock
                     results={r.results}
-                    onDrillDown={onDrillDown}
-                    drillingDownId={drillingDownId}
+                    handlers={handlers}
                     diving={diving}
                     index={i + 1}
                   />
@@ -425,12 +495,12 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
       )}
 
       {/* Suggestions & Input area */}
-      <div className="pt-6 space-y-4">
+      <div className={`pt-6 space-y-4 ${isEntrySample ? 'hidden' : ''}`}>
         {/* Deep-dive suggestions */}
         <div className={`${T.cardFlat} p-3`} data-tour="dive-suggestions">
           <h4 className={`text-xs font-semibold ${T.t2} mb-2 flex items-center gap-1`}>
             <Search className="w-3 h-3" />
-            全体深掘りサジェスト
+            さらに詳しく聞く
           </h4>
           <div className="flex flex-wrap gap-1.5">
             {displaySuggestions.map((q, i) => (
@@ -468,20 +538,28 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
         <div className={`${T.cardFlat} p-4`} data-tour="review-input">
           <h4 className={`text-xs font-semibold ${T.t2} mb-2 flex items-center gap-1`}>
             <MessageSquarePlus className="w-3 h-3" />
-            レビュー & ブラッシュアップ（履歴に追加されます）
+            結果をもとに見直す
           </h4>
           <textarea
+            id="review-text"
+            aria-label="見直したいこと"
             value={reviewText}
             onChange={(e) => onReviewTextChange(e.target.value)}
-            rows={3}
-            placeholder="方向性修正、追加観点、深掘りポイント…"
-            className={`${T.inp} resize-none mb-2`}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                if (reviewText.trim() && !refining) onRefine();
+              }
+            }}
+            rows={4}
+            placeholder="やってみた結果や、変えたい方向を書いてください"
+            className={`${T.inp} !text-base md:!text-sm resize-y mb-2`}
           />
-          <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={onRefine}
               disabled={refining || !reviewText.trim()}
-              className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-80 transition overflow-hidden"
+              className="relative flex items-center gap-1.5 min-h-[40px] px-4 rounded-lg text-sm font-medium bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-60 transition overflow-hidden"
             >
               {refining && (
                 <div className="absolute inset-0 bg-white/10">
@@ -500,11 +578,12 @@ export const ResultsPane: React.FC<ResultsPaneProps> = ({
                 ) : (
                   <>
                     <RefreshCw className="w-3 h-3" />
-                    ブラッシュアップ実行
+                    見直す
                   </>
                 )}
               </span>
             </button>
+            <span className={`text-xs ${T.t3}`}>Cmd/Ctrl + Enter でも実行できます</span>
           </div>
         </div>
       </div>

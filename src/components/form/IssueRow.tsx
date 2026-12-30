@@ -94,7 +94,7 @@ export const IssueRow: React.FC<IssueRowProps> = ({
                     onAddSub(idx);
                     setTimeout(() => onSubChange(idx, (issue.sub || []).length, s), 0);
                   }}
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] border ${T.btnGhost}`}
+                  className={`px-1.5 py-0.5 rounded-full text-xs border ${T.btnGhost}`}
                 >
                   {s}
                 </button>

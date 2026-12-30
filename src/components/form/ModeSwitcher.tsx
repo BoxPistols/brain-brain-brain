@@ -1,10 +1,10 @@
 import React, { useRef, useLayoutEffect, useState } from 'react';
 import { Briefcase, Code2, Palette } from 'lucide-react';
-import type { BrainstormMode } from '../../types';
+import type { ExpertMode } from '../../types';
 import { MODE_LABELS } from '../../constants/prompts';
 
 const MODE_CONFIG: {
-  key: BrainstormMode;
+  key: ExpertMode;
   icon: React.ReactNode;
   activeBg: string;
   activeText: string;
@@ -34,8 +34,8 @@ const MODE_CONFIG: {
 ];
 
 interface Props {
-  mode: BrainstormMode;
-  onChange: (mode: BrainstormMode) => void;
+  mode: ExpertMode;
+  onChange: (mode: ExpertMode) => void;
 }
 
 export const ModeSwitcher: React.FC<Props> = ({ mode, onChange }) => {
@@ -87,7 +87,7 @@ export const ModeSwitcher: React.FC<Props> = ({ mode, onChange }) => {
               className={`relative z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-200 cursor-pointer ${
                 isActive
                   ? cfg.activeText
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
               {cfg.icon}

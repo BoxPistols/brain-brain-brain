@@ -11,6 +11,9 @@ import { usePanelResize } from './hooks/usePanelResize';
 // Components
 import { HeaderBar } from './components/layout/HeaderBar';
 import { ResultsPane } from './components/layout/ResultsPane';
+import { ContinueCard } from './components/layout/ContinueCard';
+import { EntrySwitcher } from './components/form/EntrySwitcher';
+import { EntryForm } from './components/form/EntryForm';
 import { ProjectForm } from './components/form/ProjectForm';
 import { PreviewModal } from './components/modals/PreviewModal';
 import { LogPanel } from './components/modals/LogPanel';
@@ -20,7 +23,7 @@ import { AppTour } from './components/tour/AppTour';
 import { ResultsTour } from './components/tour/ResultsTour';
 import { SupportWidget } from './components/support/SupportWidget';
 
-// Remotion は重いため初回訪問時のみ lazy load
+// Remotion は重いため、ヘルプから開いたときだけ読み込む
 const WelcomeVideoModal = lazy(() =>
   import('./components/remotion/WelcomeVideoModal').then((m) => ({ default: m.WelcomeVideoModal })),
 );
@@ -36,7 +39,9 @@ import {
   downloadPptx,
   downloadPptxHighClass,
 } from './utils/report';
-import { countStep } from './utils/usage';
+import { closeSample, countStep } from './utils/usage';
+import { logToContinue, patchIdea, reviewFromProgress } from './utils/consult';
+import { findTask, isEntryMode } from './constants/entryTasks';
 import { T } from './constants/theme';
 import {
   MODELS,
@@ -47,7 +52,7 @@ import {
   fetchLMStudioModels,
 } from './constants/models';
 import { FREE_DEPTH, PRO_DEPTH } from './constants/prompts';
-import type { LLMProvider } from './types';
+import type { BrainstormMode, Idea, LLMProvider, LogEntry } from './types';
 
 export default function App() {
   // Global hooks
@@ -61,6 +66,7 @@ export default function App() {
     showLogs,
     setShowLogs,
     saveLog,
+    updateLog,
     deleteLog,
     deleteAllLogs,
     importLogs,
@@ -69,6 +75,11 @@ export default function App() {
 
   const {
     form,
+    effForm,
+    isEntry,
+    applyEntrySample,
+    restoreLog,
+    resetForm,
     setForm,
     dep,
     setDep,
@@ -94,6 +105,9 @@ export default function App() {
     loading,
     results,
     setResults,
+    restore,
+    createDraft,
+    draftingId,
     error,
     reviewText,
     setReviewText,
@@ -111,15 +125,77 @@ export default function App() {
     freeRemaining,
   } = useAI();
 
-  // Handle seed data injection into AI state
-  const handleSeed = (index: number) => {
-    const { modelId, results } = applySeed(index);
-    setModelId(modelId);
-    setResults(results);
+  /** 開いている相談の履歴ID。見本や、保存しない設定のときは null */
+  const [currentLogId, setCurrentLogId] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const continueLog = useMemo(() => logToContinue(logs), [logs]);
+
+  // 深掘り・見直し・進み具合を、同じ履歴に残す
+  useEffect(() => {
+    if (currentLogId && results) updateLog(currentLogId, results);
+  }, [currentLogId, results, updateLog]);
+
+  /** 結果の先頭を見せる。携帯では入力欄の下にあるため */
+  const revealResults = () =>
+    requestAnimationFrame(() => {
+      if (window.innerWidth < 1024) resultsRef.current?.scrollIntoView({ block: 'start' });
+      else window.scrollTo({ top: 0 });
+    });
+
+  const openSample = (opened: ReturnType<typeof applyEntrySample>) => {
+    setCurrentLogId(null);
+    restore(opened.form, opened.results);
     setConnStatus({ status: 'idle', msg: '' });
     setIsSeedData(true);
+    setShowValidation(false);
     countStep('sample');
+    revealResults();
   };
+  const handleSeed = (index: number) => {
+    const seed = applySeed(index);
+    setModelId(seed.modelId);
+    openSample(seed);
+  };
+
+  const handleOpenLog = (log: LogEntry, review = false) => {
+    if (!log.results) return;
+    restoreLog(log);
+    restore(log.form, log.results);
+    setCurrentLogId(log.id);
+    setIsSeedData(false);
+    closeSample();
+    setShowLogs(false);
+    if (!review) {
+      revealResults();
+      return;
+    }
+    setReviewText(reviewFromProgress(log.results));
+    requestAnimationFrame(() => {
+      const field = document.getElementById('review-text');
+      field?.scrollIntoView({ block: 'center' });
+      field?.focus({ preventScroll: true });
+    });
+  };
+
+  const closeResults = () => {
+    restore(null, null);
+    setCurrentLogId(null);
+    setIsSeedData(false);
+    setShowValidation(false);
+    closeSample();
+    window.scrollTo({ top: 0 });
+  };
+  const handleStartNew = () => {
+    resetForm(!isSeedData);
+    closeResults();
+  };
+  const handleModeChange = (next: BrainstormMode) => {
+    if (isEntryMode(next) !== isEntry || isEntryMode(next)) closeResults();
+    if (isSeedData && isEntry) resetForm(false);
+    setMode(next);
+  };
+  const handlePatchIdea = (block: number, index: number, patch: Partial<Idea>) =>
+    setResults((p) => (p ? patchIdea(p, block, index, patch) : p));
 
   // API key (persisted in localStorage)
   const [apiKey, setApiKeyState] = useState(() => localStorage.getItem('userApiKey') || '');
@@ -195,9 +271,7 @@ export default function App() {
   // Local UI state
   const [showCfg, setShowCfg] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const [showWelcomeVideo, setShowWelcomeVideo] = useState(
-    () => !localStorage.getItem('ai-brainstorm-welcomed'),
-  );
+  const [showWelcomeVideo, setShowWelcomeVideo] = useState(false);
   const [showTour, setShowTour] = useState(false);
   const [showResultsTour, setShowResultsTour] = useState(false);
   const [showPrev, setShowPrev] = useState(false);
@@ -211,7 +285,10 @@ export default function App() {
   // Keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      // 見直しやメモの入力中に、新しい生成を始めない
+      const target = e.target as HTMLElement;
+      const inForm = target === document.body || !!target.closest('[data-pane="form"]');
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.isComposing && inForm) {
         e.preventDefault();
         handleGenerateRef.current?.();
       }
@@ -289,20 +366,6 @@ export default function App() {
     return () => clearInterval(tick);
   }, [refining, proMode]);
 
-  // 初回の結果表示時に結果ツアーを自動起動
-  const resultsTourTriggered = useRef(false);
-  useEffect(() => {
-    if (
-      results &&
-      !resultsTourTriggered.current &&
-      !localStorage.getItem('ai-brainstorm-results-toured')
-    ) {
-      resultsTourTriggered.current = true;
-      // 結果のレンダリング完了を待つ
-      requestAnimationFrame(() => setShowResultsTour(true));
-    }
-  }, [results]);
-
   const cm = MODELS.find((m) => m.id === modelId) || MODELS[0];
   const displaySuggestions = useMemo(
     () => (results?.suggestions?.length ? results.suggestions : suggestions),
@@ -311,33 +374,43 @@ export default function App() {
   const providerLabel = isLocal ? PROVIDER_DEFAULTS[provider].label : 'OpenAI';
   const modelLabel = isLocal ? localModelId : cm.label;
   const report = useMemo(
-    () => (results ? buildReportMd(usedName, form, results, providerLabel, modelLabel, dep) : null),
-    [results, usedName, form, providerLabel, modelLabel, dep],
+    () =>
+      results ? buildReportMd(usedName, effForm, results, providerLabel, modelLabel, dep) : null,
+    [results, usedName, effForm, providerLabel, modelLabel, dep],
   );
 
   const handleGenerate = () => {
-    if (!form.productService.trim() || !form.teamGoals.trim()) {
+    if (loading) return;
+    const ready = isEntry
+      ? !!findTask(mode, form.taskId) && !!form.situation?.trim()
+      : !!form.productService.trim() && !!form.teamGoals.trim();
+    if (!ready) {
       setShowValidation(true);
       return;
     }
     setShowValidation(false);
     setIsSeedData(false);
+    setCurrentLogId(null);
     const pn = getValidProjectName();
     setUsedName(pn);
+    revealResults();
     generate(
       pn,
-      form,
+      effForm,
       dep,
       sesLabel,
       issueStr,
       (res, prompt) => {
         countStep('result');
-        if (stgSettings.autoSave) saveLog(pn, form, res, prompt, modelLabel, dep, mode);
+        if (stgSettings.autoSave) {
+          setCurrentLogId(saveLog(pn, effForm, res, prompt, modelLabel, dep, mode));
+        }
       },
       apiKey,
       provider,
       effectiveEndpoint,
       localModelId,
+      mode,
     );
   };
   handleGenerateRef.current = handleGenerate;
@@ -345,7 +418,10 @@ export default function App() {
   const handleRefine = () => {
     refine(
       (res, text) => {
-        if (stgSettings.autoSave) saveLog(usedName, form, res, text, modelLabel, dep, mode);
+        // 履歴のある相談は同じ履歴に残る。見本から見直したときだけ新しく保存する
+        if (stgSettings.autoSave && !currentLogId) {
+          setCurrentLogId(saveLog(usedName, effForm, res, text, modelLabel, dep, mode));
+        }
       },
       apiKey,
       provider,
@@ -353,6 +429,10 @@ export default function App() {
       localModelId,
     );
   };
+
+  const messageLabel = findTask(mode, form.taskId)?.messageLabel;
+  /** 結果が出るまでは、入力だけを中央に置く */
+  const startOnly = isEntry && !results && !loading;
 
   return (
     <div className={T.page}>
@@ -369,7 +449,7 @@ export default function App() {
           isDark={isDark}
           onToggleTheme={toggleTheme}
           onShowHelp={() => setShowHelp(true)}
-          onStartTour={() => setShowTour(true)}
+          expert={!isEntry}
           onShowLogs={() => setShowLogs(true)}
           showCfg={showCfg}
           onToggleCfg={() => setShowCfg((s) => !s)}
@@ -403,24 +483,49 @@ export default function App() {
         )}
 
         {/* ══════════ 2-col layout (lg+) ══════════ */}
-        <div ref={containerRef} className="flex flex-col lg:flex-row items-start">
+        <div
+          ref={containerRef}
+          className={startOnly ? 'max-w-4xl mx-auto' : 'flex flex-col lg:flex-row items-start'}
+        >
           {/* ── LEFT: Form pane ── */}
           <div
-            className="w-full lg:sticky lg:top-4 lg:shrink-0 lg:pr-2"
-            style={{ flex: `0 0 ${ratio}%` }}
+            data-pane="form"
+            className={startOnly ? 'w-full' : 'w-full lg:sticky lg:top-4 lg:shrink-0 lg:pr-2'}
+            style={startOnly ? undefined : { flex: `0 0 ${ratio}%` }}
           >
-            <div className={`${T.card} p-4 xl:p-5`}>
-              <ProjectForm
-                form={form}
-                setForm={setForm}
-                dep={dep}
-                setDep={setDep}
-                proMode={proMode}
-                showValidation={showValidation}
-                mode={mode}
-                onModeChange={setMode}
-                modeSessionTypes={modeSessionTypes}
+            {startOnly && continueLog && (
+              <ContinueCard
+                log={continueLog}
+                onOpen={() => handleOpenLog(continueLog)}
+                onReview={() => handleOpenLog(continueLog, true)}
               />
+            )}
+            <div className={`${T.card} p-4 xl:p-5`}>
+              <EntrySwitcher mode={mode} onChange={handleModeChange} narrow={!startOnly} />
+              {isEntryMode(mode) ? (
+                <EntryForm
+                  mode={mode}
+                  form={form}
+                  setForm={setForm}
+                  dep={dep}
+                  setDep={setDep}
+                  proMode={proMode}
+                  showValidation={showValidation}
+                  narrow={!startOnly}
+                />
+              ) : (
+                <ProjectForm
+                  form={form}
+                  setForm={setForm}
+                  dep={dep}
+                  setDep={setDep}
+                  proMode={proMode}
+                  showValidation={showValidation}
+                  mode={mode}
+                  onModeChange={handleModeChange}
+                  modeSessionTypes={modeSessionTypes}
+                />
+              )}
 
               {costWarning && (
                 <div
@@ -483,14 +588,24 @@ export default function App() {
 
               {/* Submit row */}
               <div className="flex items-center justify-between flex-wrap gap-2 mt-4">
-                {usedName && results && (
+                {usedName && results && !isEntry && (
                   <span className={`text-xs ${T.t3}`}>
                     PJ: <span className={`font-medium ${T.accentTxt}`}>{usedName}</span>
                     {!form.projectName.trim() && <span className="ml-1 opacity-40">(auto)</span>}
                   </span>
                 )}
-                <div className="ml-auto flex items-center gap-2">
-                  {results && (
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                  <span className={`hidden sm:inline text-xs ${T.t3}`}>Cmd/Ctrl + Enter</span>
+                  {startOnly && isEntryMode(mode) && (
+                    <button
+                      type="button"
+                      onClick={() => openSample(applyEntrySample(mode))}
+                      className={`min-h-[44px] px-4 rounded-lg text-sm font-medium ${T.btnGhost}`}
+                    >
+                      結果の見本を見る
+                    </button>
+                  )}
+                  {results && !isEntry && (
                     <button
                       onClick={() => setShowPrev(true)}
                       className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs border ${T.btnGhost}`}
@@ -504,7 +619,7 @@ export default function App() {
                     disabled={loading}
                     title="Cmd/Ctrl+Enter"
                     data-tour="generate"
-                    className={`relative flex items-center gap-1.5 px-5 py-2 rounded-lg font-semibold text-sm text-white shadow-sm disabled:opacity-90 transition-all overflow-hidden ${
+                    className={`relative flex items-center gap-1.5 min-h-[44px] px-5 rounded-lg font-semibold text-sm text-white shadow-sm disabled:opacity-90 transition-all overflow-hidden ${
                       mode === 'player'
                         ? 'bg-mode-player hover:bg-mode-player-dark shadow-mode-player/20'
                         : mode === 'designer'
@@ -529,11 +644,13 @@ export default function App() {
                       ) : (
                         <>
                           <Sparkles className="w-4 h-4" />
-                          {mode === 'player'
-                            ? '実行プラン生成'
-                            : mode === 'designer'
-                              ? 'デザイン施策生成'
-                              : '戦略アイデア生成'}
+                          {isEntry
+                            ? '打ち手を出す'
+                            : mode === 'player'
+                              ? '実行プラン生成'
+                              : mode === 'designer'
+                                ? 'デザイン施策生成'
+                                : '戦略アイデア生成'}
                         </>
                       )}
                     </span>
@@ -547,7 +664,7 @@ export default function App() {
           <div
             onMouseDown={startDrag}
             onTouchStart={startTouchDrag}
-            className={`hidden lg:flex items-center justify-center shrink-0 cursor-col-resize group transition-colors self-stretch ${isDragging ? 'w-1.5 bg-brand/40' : 'w-4 hover:bg-brand/10'}`}
+            className={`hidden ${startOnly ? '' : 'lg:flex'} items-center justify-center shrink-0 cursor-col-resize group transition-colors self-stretch ${isDragging ? 'w-1.5 bg-brand/40' : 'w-4 hover:bg-brand/10'}`}
           >
             <GripVertical
               className={`w-3 h-3 transition-colors ${isDragging ? 'text-brand' : 'text-slate-300 dark:text-slate-600 group-hover:text-brand-light'}`}
@@ -555,7 +672,11 @@ export default function App() {
           </div>
 
           {/* ── RIGHT: Results pane ── */}
-          <div className="w-full lg:pl-2 min-w-0" style={{ flex: 1 }}>
+          <div
+            ref={resultsRef}
+            className={startOnly ? 'hidden' : 'w-full lg:pl-2 min-w-0 mt-4 lg:mt-0 scroll-mt-2'}
+            style={{ flex: 1 }}
+          >
             <ResultsPane
               loading={loading}
               results={results}
@@ -574,9 +695,39 @@ export default function App() {
               refineProgress={refineProgress}
               onRefine={handleRefine}
               onShowPreview={results ? () => setShowPrev(true) : undefined}
-              onDrillDown={(idea, index) =>
-                drillDownIdea(idea, index, apiKey, provider, effectiveEndpoint, localModelId)
+              onDrillDown={
+                isSeedData && isEntry
+                  ? undefined
+                  : (idea, block, index) =>
+                      drillDownIdea(
+                        idea,
+                        index,
+                        block,
+                        apiKey,
+                        provider,
+                        effectiveEndpoint,
+                        localModelId,
+                      )
               }
+              onDraft={
+                isSeedData && isEntry
+                  ? undefined
+                  : (target, kind, label) =>
+                      createDraft(
+                        target,
+                        kind,
+                        label,
+                        apiKey,
+                        provider,
+                        effectiveEndpoint,
+                        localModelId,
+                      )
+              }
+              draftingId={draftingId}
+              onPatchIdea={isSeedData ? undefined : handlePatchIdea}
+              messageLabel={messageLabel}
+              isEntrySample={isSeedData && isEntry}
+              onStartNew={isEntry ? handleStartNew : undefined}
               drillingDownId={drillingDownId}
               onDownload={
                 report && results
@@ -592,7 +743,7 @@ export default function App() {
                           break;
                         case 'csv':
                           dlFile(
-                            buildReportCsv(usedName, form, results, modelLabel, dep),
+                            buildReportCsv(usedName, effForm, results, modelLabel, dep),
                             `${usedName}_${ts}.csv`,
                             'text/csv',
                           );
@@ -601,10 +752,10 @@ export default function App() {
                           downloadPdf(report, `${usedName}_${ts}`);
                           break;
                         case 'pptx':
-                          downloadPptx(usedName, form, results, modelLabel, dep);
+                          downloadPptx(usedName, effForm, results, modelLabel, dep);
                           break;
                         case 'pptxHc':
-                          downloadPptxHighClass(usedName, form, results, modelLabel, dep);
+                          downloadPptxHighClass(usedName, effForm, results, modelLabel, dep);
                           break;
                         case 'pdf':
                           printReport(mdToTxt(report), usedName);
@@ -629,8 +780,8 @@ export default function App() {
             onStartTour={() => {
               localStorage.setItem('ai-brainstorm-welcomed', '1');
               setShowWelcomeVideo(false);
-              // 動画モーダルのアンマウント完了後にツアー開始
-              requestAnimationFrame(() => setShowTour(true));
+              // 動画モーダルのアンマウント完了後にツアー開始。入口の画面には案内する項目がない
+              if (!isEntry) requestAnimationFrame(() => setShowTour(true));
             }}
           />
         </Suspense>
@@ -652,7 +803,7 @@ export default function App() {
       {showHelp && (
         <AppHelpModal
           onClose={() => setShowHelp(false)}
-          onStartTour={() => requestAnimationFrame(() => setShowTour(true))}
+          onStartTour={isEntry ? undefined : () => requestAnimationFrame(() => setShowTour(true))}
           onStartVideo={() => setShowWelcomeVideo(true)}
           onStartResultsTour={
             results ? () => requestAnimationFrame(() => setShowResultsTour(true)) : undefined
@@ -672,7 +823,7 @@ export default function App() {
                   switch (fmt) {
                     case 'csv':
                       dlFile(
-                        buildReportCsv(usedName, form, results, modelLabel, dep),
+                        buildReportCsv(usedName, effForm, results, modelLabel, dep),
                         `${usedName}_${ts}.csv`,
                         'text/csv',
                       );
@@ -681,10 +832,10 @@ export default function App() {
                       downloadPdf(report, `${usedName}_${ts}`);
                       break;
                     case 'pptx':
-                      downloadPptx(usedName, form, results, modelLabel, dep);
+                      downloadPptx(usedName, effForm, results, modelLabel, dep);
                       break;
                     case 'pptxHc':
-                      downloadPptxHighClass(usedName, form, results, modelLabel, dep);
+                      downloadPptxHighClass(usedName, effForm, results, modelLabel, dep);
                       break;
                   }
                 }
@@ -726,6 +877,7 @@ export default function App() {
               'application/json',
             );
           }}
+          onOpen={handleOpenLog}
           onImport={importLogs}
           settings={stgSettings}
           onSettings={updateSettings}

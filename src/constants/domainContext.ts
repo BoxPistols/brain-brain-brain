@@ -3,7 +3,9 @@
  * Issue #2: ファネル構造・隠れた課題・マッチング変数を定義し、プロンプトに注入する
  */
 
-export const HR_REGEX = /人材|採用|エージェント|CA|RA|転職|求人|スカウト|人事|キャリア|紹介会社/i;
+// CA・RA は大文字で独立しているときだけ一致させる（brand や Oracle を拾わない）
+export const HR_REGEX =
+  /人材|採用|エージェント|転職|求人|スカウト|人事|キャリア|紹介会社|(?:^|[^A-Za-z])(?:CA|RA)(?![A-Za-z])/;
 
 /** 求職者ファネル（CA側） */
 export const SEEKER_FUNNEL = [

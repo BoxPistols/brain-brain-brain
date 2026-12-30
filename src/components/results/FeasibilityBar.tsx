@@ -10,7 +10,7 @@ interface FeasibilityBarProps {
 
 const Bar: React.FC<{ label: string; score: number }> = ({ label, score }) => (
   <div className="space-y-0.5">
-    <div className="flex items-center justify-between text-[10px]">
+    <div className="flex items-center justify-between text-xs">
       <span className={T.t3}>{label}</span>
       <span className={`font-semibold ${feasibilityTextC(score)}`}>{score}</span>
     </div>

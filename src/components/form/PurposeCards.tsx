@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { PurposeCluster } from '../../constants/prompts';
 import { T } from '../../constants/theme';
-import type { BrainstormMode } from '../../types';
+import type { ExpertMode } from '../../types';
 
 const ICONS: Record<string, React.ReactNode> = {
   // 戦略モード
@@ -51,37 +51,36 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 /** モード別のアクセントカラー */
-const MODE_ACTIVE_STYLE: Record<BrainstormMode, { card: string; icon: string; sublabel: string }> =
-  {
-    strategy: {
-      card: 'bg-mode-strategy-bg dark:bg-slate-800 border-mode-strategy dark:border-mode-strategy-light shadow-[0_0_0_1px] shadow-mode-strategy dark:shadow-mode-strategy-light',
-      icon: 'text-mode-strategy-dark dark:text-white',
-      sublabel: 'text-mode-strategy/70 dark:text-slate-300',
-    },
-    player: {
-      card: 'bg-mode-player-bg dark:bg-slate-800 border-mode-player dark:border-mode-player-light shadow-[0_0_0_1px] shadow-mode-player dark:shadow-mode-player-light',
-      icon: 'text-mode-player-dark dark:text-white',
-      sublabel: 'text-mode-player/70 dark:text-slate-300',
-    },
-    designer: {
-      card: 'bg-mode-designer-bg dark:bg-slate-800 border-mode-designer dark:border-mode-designer-light shadow-[0_0_0_1px] shadow-mode-designer dark:shadow-mode-designer-light',
-      icon: 'text-mode-designer-dark dark:text-white',
-      sublabel: 'text-mode-designer/70 dark:text-slate-300',
-    },
-  };
+const MODE_ACTIVE_STYLE: Record<ExpertMode, { card: string; icon: string; sublabel: string }> = {
+  strategy: {
+    card: 'bg-mode-strategy-bg dark:bg-slate-800 border-mode-strategy dark:border-mode-strategy-light shadow-[0_0_0_1px] shadow-mode-strategy dark:shadow-mode-strategy-light',
+    icon: 'text-mode-strategy-dark dark:text-white',
+    sublabel: 'text-mode-strategy dark:text-slate-300',
+  },
+  player: {
+    card: 'bg-mode-player-bg dark:bg-slate-800 border-mode-player dark:border-mode-player-light shadow-[0_0_0_1px] shadow-mode-player dark:shadow-mode-player-light',
+    icon: 'text-mode-player-dark dark:text-white',
+    sublabel: 'text-mode-player dark:text-slate-300',
+  },
+  designer: {
+    card: 'bg-mode-designer-bg dark:bg-slate-800 border-mode-designer dark:border-mode-designer-light shadow-[0_0_0_1px] shadow-mode-designer dark:shadow-mode-designer-light',
+    icon: 'text-mode-designer-dark dark:text-white',
+    sublabel: 'text-mode-designer dark:text-slate-300',
+  },
+};
 
 interface Props {
   clusters: PurposeCluster[];
   selectedId: string | null;
   onSelect: (cluster: PurposeCluster) => void;
-  mode: BrainstormMode;
+  mode: ExpertMode;
 }
 
 const CardButton: React.FC<{
   cluster: PurposeCluster;
   active: boolean;
   onSelect: (c: PurposeCluster) => void;
-  mode: BrainstormMode;
+  mode: ExpertMode;
 }> = ({ cluster, active, onSelect, mode }) => {
   const modeStyle = MODE_ACTIVE_STYLE[mode];
   return (
@@ -98,7 +97,7 @@ const CardButton: React.FC<{
         {ICONS[cluster.id]}
         {cluster.label}
       </div>
-      <div className={`text-[10px] mt-0.5 leading-relaxed ${active ? modeStyle.sublabel : T.t3}`}>
+      <div className={`text-xs mt-0.5 leading-relaxed ${active ? modeStyle.sublabel : T.t3}`}>
         {cluster.sublabel}
       </div>
     </button>
