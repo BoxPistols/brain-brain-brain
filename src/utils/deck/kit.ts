@@ -86,7 +86,7 @@ export interface Design {
   numberShape: 'rect' | 'ellipse';
   /** 絵のアイコンの代わりに円を置く */
   plainIcons?: boolean;
-  /** 紙の染みと印刷のかすれを重ねる */
+  /** 図形に印刷のかすれを重ねる */
   grain?: boolean;
   frames: Record<Frame, FrameSpec>;
   cover: (k: Kit, c: DeckContent) => void;
@@ -116,7 +116,7 @@ export interface TextOptions {
 }
 
 export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, footer: string) => {
-  const { paper, worn } = design.grain ? icons : {};
+  const worn = design.grain ? icons.worn : undefined;
   (Object.entries(design.frames) as [Frame, FrameSpec][]).forEach(([name, f]) => {
     const [x, y, w, h] = f.title.box;
     pptx.defineSlideMaster({
@@ -126,7 +126,6 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
         ...(f.fields ?? []).map(({ box, color }) => ({
           rect: { x: box[0], y: box[1], w: box[2], h: box[3], fill: { color } },
         })),
-        ...(paper ? [{ image: { data: paper, x: 0, y: 0, w: W, h: H } }] : []),
         {
           placeholder: {
             options: {
@@ -284,13 +283,9 @@ export const createKit = (pptx: PptxGenJS, design: Design, icons: IconSet, foote
     });
   };
 
-  /**
-   * 図形の上に質感を重ねる。レイアウトに敷いた1枚と柄がつながる位置で切り抜く。
-   * 文字を載せる面は soft にして、かすれを入れない
-   */
-  const wear = (s: Slide, [x, y, w, h]: Box, soft = false) => {
-    const data = soft ? paper : worn;
-    if (data) s.addImage({ data, x, y, w: W, h: H, sizing: { type: 'crop', x, y, w, h } });
+  /** 図形の上に、印刷のかすれを薄く重ねる。文字を載せる面には使わない */
+  const wear = (s: Slide, [x, y, w, h]: Box) => {
+    if (worn) s.addImage({ data: worn, x, y, w: W, h: H, sizing: { type: 'crop', x, y, w, h } });
   };
 
   /** 横の細い罫線 */

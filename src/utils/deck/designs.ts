@@ -268,22 +268,22 @@ const stripes = (k: Kit, s: Slide, [x, y, d]: [number, number, number], color: s
   [0, 1, 2, 3].forEach((n) => k.shape(s, [x, y + (d / 8) * (n * 2 + 0.5), d, d / 8], color));
 
 /**
- * 共有。1920年代の印刷物のようなバウハウス。方眼の区画に円・三角形・縞・斜線を入れる。
- * 色は日に焼けた紙と墨が中心で、れんが色・藍鼠・黄土は控えめに使う。
- * 図形には印刷のかすれを重ね、文字はその上に置く
+ * 共有。古い印刷物の色を使うバウハウス。方眼の区画に円・三角形・縞・斜線を入れる。
+ * 色は白と墨が中心で、れんが色・藍鼠・黄土は控えめに使う。
+ * 背景は白のまま、図形にだけ印刷のかすれを薄く重ねる
  */
 const share: Design = {
   colors: {
     dk1: '27231E',
-    lt1: 'E9DFC8',
-    dk2: '574D3F',
-    lt2: 'DACEB3',
+    lt1: 'FFFFFF',
+    dk2: '5A544B',
+    lt2: 'F1EFEA',
     accent1: '96392B',
     accent2: '8A3022',
     accent3: '34495A',
-    accent4: 'B9AB8C',
+    accent4: 'CCC7BC',
     accent5: 'BC8E3E',
-    accent6: 'CDB484',
+    accent6: 'DCC79C',
   },
   headFont: 'Meiryo',
   bodyFont: 'Meiryo',
@@ -384,7 +384,6 @@ const share: Design = {
     k.quarter(s, [x, TOP + d * 3, d], RULE, 'br');
     k.shape(s, [x + d, TOP, W - x - d, BOTTOM - TOP], EXAMPLE);
     k.wear(s, [x, TOP, d, BOTTOM - TOP]);
-    k.wear(s, [x + d, TOP, W - x - d, BOTTOM - TOP], true);
     const tx = x + d + 0.45;
     k.text(s, '見立て', [tx, TOP + 0.4, 4, 0.5], { max: 22, bold: true, color: PAPER });
     k.text(s, c.view, [tx, TOP + 1.2, W - M - tx, 3.5], { max: 20, color: PAPER });
@@ -426,7 +425,6 @@ const share: Design = {
     k.text(s, p.body, [x, 2, w, p.example ? 1.6 : 3.2], { max: p.example ? 22 : 26 });
     if (p.example) {
       k.shape(s, [d, d, W - d, 1.65], f.ground);
-      k.wear(s, [d, d, W - d, 1.65], true);
       k.text(s, '例', [x, d + 0.3, 0.6, 0.45], { max: 20, bold: true, color: PAPER });
       k.text(s, p.example, [x + 0.75, d + 0.3, w - 0.75, 1.15], { max: 20, color: PAPER });
     }

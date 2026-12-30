@@ -1,4 +1,3 @@
-import paperUrl from '../../assets/deck/paper.png';
 import wornUrl from '../../assets/deck/worn.png';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -37,8 +36,7 @@ const ICONS = {
 export type DeckIcon = keyof typeof ICONS;
 /** light: 濃い面に置く白、dark: 明るい面に置く黒 */
 export type IconSet = Record<'light' | 'dark', Record<DeckIcon, string>> & {
-  /** スライド1枚分の透過PNG。paper は紙の染み、worn は印刷のかすれも入れたもの */
-  paper: string;
+  /** 印刷のかすれ。スライド1枚分の透過PNG */
   worn: string;
 };
 
@@ -77,11 +75,10 @@ export const loadIcons = async (): Promise<IconSet> => {
     const pngs = await Promise.all(names.map((n) => toPng(n, color)));
     return Object.fromEntries(names.map((n, i) => [n, pngs[i]])) as Record<DeckIcon, string>;
   };
-  const [light, dark, paper, worn] = await Promise.all([
+  const [light, dark, worn] = await Promise.all([
     load('#ffffff'),
     load('#1a1a1a'),
-    loadTexture(paperUrl),
     loadTexture(wornUrl),
   ]);
-  return { light, dark, paper, worn };
+  return { light, dark, worn };
 };

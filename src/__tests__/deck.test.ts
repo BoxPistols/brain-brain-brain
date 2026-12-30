@@ -12,7 +12,7 @@ import { mdToHtml } from '../utils/report';
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const set = new Proxy({}, { get: () => PNG }) as IconSet['light'];
-const icons: IconSet = { light: set, dark: set, paper: PNG, worn: PNG };
+const icons: IconSet = { light: set, dark: set, worn: PNG };
 
 const form = {
   projectName: '',
