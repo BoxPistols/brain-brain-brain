@@ -17,7 +17,9 @@ const LINKS: { href: string; label: string; step: UsageStep }[] = [
 ];
 
 export const AppFooter: React.FC = () => (
-  <footer className={`mt-8 pb-4 pr-16 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs ${T.t3}`}>
+  <footer
+    className={`mt-8 pb-4 sm:pr-16 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs ${T.t3}`}
+  >
     <span>利用回数だけを計測しています。入力と結果は計測に含みません</span>
     {LINKS.map(({ href, label, step }) => (
       <a
